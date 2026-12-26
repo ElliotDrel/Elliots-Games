@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { paths } from "../src/paths.ts";
 
 function assets(folder, prefix) {
 	return readdirSync(folder, { recursive: true })
 		.filter((name) => /\.(js|css|woff2?|svg|png|mp3|webmanifest)$/.test(name) && name !== "sw.js")
 		.map((name) => prefix + name.replaceAll("\\", "/"));
 }
-const urls = ["/", ...assets("public", "/"), ...assets(".next/static", "/_next/static/")];
+const urls = [...paths, ...assets("public", "/"), ...assets(".next/static", "/_next/static/")];
 const id = readFileSync(".next/BUILD_ID", "utf8").trim();
 writeFileSync(
 	"public/sw.js",

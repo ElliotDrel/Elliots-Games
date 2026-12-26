@@ -33,3 +33,12 @@ A single centered column keeps the handoff predictable. Controls take precedence
 - Sonnet and Terra played Auto and Human routes. Early checks caught overflow on compact screens, confusing narrator instructions, a timer reset, a pause lost on navigation and a double-tap that could skip the handoff. The game now saves the setup and pause state, protects the first handoff tap, accepts a typed head count and allows correcting the winner.
 - Opus flagged four release issues. The short-screen layout now reserves space for the next-player button. Returning from a vote preserves time without replaying dawn. Repeat waits for audio to resume. A hidden last Mafia must announce the Town win.
 - The local production checks cover 4,784 deck scenarios, both first-night actions, voice recovery, hidden cards after touch cancellation, tab blur and reload, a 16-card advanced game and an offline default game through rematch. The production cache includes all portraits and spoken prompts. These are browser and simulation checks. They do not establish audibility in a crowded room, real-device behavior or competitive balance.
+
+## 2026-12-26 · Table feedback
+
+- Put the player number on both sides of the card. Start over from home, dealing or play. Reopening a deal requires a tap to resume. Expire it after 24 hours without game progress. Older undated games have one day from first load after upgrading.
+- Put Civilian, Mafia, Detective and Doctor on setup in that order. The head count suggests roles. Editing Civilian changes the total directly. More roles opens advanced roles and house rules. Each info button supports hover, keyboard and tap.
+- Suggest a Detective from seven active seats, excluding a narrator. With one Mafia and a peaceful first night, the baseline is `ceil((players - 2) / 2)` discussions if Town always misses. Five and six give two, seven gives three. This is a default the table can override.
+- Number duplicate Doctors and Detectives before a Fisher–Yates shuffle. Draw each index with Web Crypto, rejecting the incomplete range. Across all 120 possible five-card orders each distinct card occupies each seat 24 times. Previously the earliest Doctor always received number one.
+- Use one [Sound recording](voice.md) for preview and gameplay. Players control volume on the device. A human narrator can switch between reading and playback at the current cue. Show completed rounds beside the estimate.
+- Pre-render the [nine routes](../src/paths.ts) and include them in the offline cache. Never put card details or player numbers in the URL.

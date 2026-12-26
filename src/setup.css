@@ -193,14 +193,45 @@ html:has(.setup) {
 	font-weight: 700;
 }
 
-.setup .narrator {
+.setup .with-info {
 	display: flex;
 	align-items: center;
 	gap: 4px;
 }
 
-.setup .narrator > :first-child {
+.setup .with-info > :first-child {
 	flex: 1;
+	min-width: 0;
+}
+
+.setup .tip {
+	display: flex;
+	flex: none;
+}
+
+/* The padding bridges the gap, so the pointer can travel onto the tooltip. */
+.setup .bubble {
+	position: fixed;
+	z-index: 2;
+	padding-block: 4px;
+}
+
+.setup [role="tooltip"] {
+	display: block;
+	padding: 10px 12px;
+	border: 1px solid var(--gold);
+	border-radius: 8px;
+	background: var(--panel);
+	color: var(--ink);
+	font-family: "DM Sans", "DM Sans Variable", system-ui, sans-serif;
+	font-size: 0.9rem;
+	font-weight: 400;
+	line-height: 1.4;
+	text-align: left;
+}
+
+.setup .tip [role="tooltip"] > span {
+	display: block;
 }
 
 .setup .cast {
@@ -346,13 +377,28 @@ html:has(.setup) {
 	width: 100%;
 }
 
-/* Small phones: tighten the role rows, and wrap rather than overflow. */
-@media (max-width: 374px) {
+/* Phones: tighten the role rows so names and steppers share a line. */
+@media (max-width: 419px) {
 	.setup .cast li {
 		flex-wrap: wrap;
 		gap: 4px;
 	}
 
+	.setup .cast img {
+		width: 36px;
+		height: 36px;
+	}
+
+	.setup .cast .info {
+		width: 36px;
+	}
+
+	.setup .cast .stepper {
+		margin-left: auto;
+	}
+}
+
+@media (max-width: 374px) {
 	.setup .cast img {
 		width: 32px;
 		height: 32px;
@@ -366,7 +412,8 @@ html:has(.setup) {
 		font-size: 1.1rem;
 	}
 
-	.setup .cast .stepper {
-		margin-left: auto;
+	.setup .cast .stepper button {
+		width: 40px;
+		height: 40px;
 	}
 }

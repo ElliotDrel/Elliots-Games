@@ -4,7 +4,7 @@
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { playEffect } from "./audio";
-import { type Role, roles } from "./game";
+import { type Card, roles } from "./game";
 
 type Action = () => void;
 
@@ -22,9 +22,16 @@ export function Home({
 			<div className="billing">
 				<h1 className="title">MAFIA</h1>
 				<p className="promise">Everyone plays. Your phone narrates.</p>
-				<button type="button" className="primary" onClick={resume ?? play}>
-					{resume ? "Resume game" : "Play"}
-				</button>
+				<div className="start">
+					<button type="button" className="primary" onClick={play}>
+						{resume ? "New game" : "Play"}
+					</button>
+					{resume && (
+						<button type="button" className="secondary" onClick={resume}>
+							Resume game
+						</button>
+					)}
+				</div>
 				<nav className="menu" aria-label="Menu">
 					<button type="button" className="link" onClick={how}>
 						How to play
@@ -55,7 +62,7 @@ export function Panel({ title, back, children }: { title: string; back: Action; 
 	);
 }
 
-export function EndConfirm({ cancel, confirm }: { cancel: Action; confirm: Action }) {
+export function EndConfirm({ cancel, confirm, restart }: { cancel: Action; confirm: Action; restart?: boolean }) {
 	const ref = useRef<HTMLDialogElement>(null);
 	const id = useId();
 
@@ -76,14 +83,14 @@ export function EndConfirm({ cancel, confirm }: { cancel: Action; confirm: Actio
 				cancel();
 			}}
 		>
-			<h2 id={`${id}title`}>End this game?</h2>
-			<p id={`${id}text`}>All roles and progress will be lost.</p>
+			<h2 id={`${id}title`}>{restart ? "Start a new game?" : "End this game?"}</h2>
+			<p id={`${id}text`}>{restart ? "This ends the previous game. " : ""}All roles and progress will be lost.</p>
 			{/* First in order, so the dialog focuses the safe choice. */}
 			<button type="button" className="primary" onClick={cancel}>
 				Keep playing
 			</button>
 			<button type="button" className="secondary danger" onClick={confirm}>
-				End game
+				{restart ? "New game" : "End game"}
 			</button>
 		</dialog>
 	);
@@ -94,7 +101,7 @@ const corners = ["", "translate(200 0) scale(-1 1)", "translate(0 300) scale(1 -
 
 function CardBack() {
 	return (
-		<svg className="card-back" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+		<svg className="card-back" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
 			<g fill="none" stroke="currentColor" strokeWidth="1">
 				<rect x="9" y="9" width="182" height="282" rx="8" strokeWidth="2" />
 				<rect x="15" y="15" width="170" height="270" rx="4" strokeWidth="0.6" />
@@ -125,23 +132,23 @@ export function Deal({
 	index,
 	next,
 	home,
+	newGame,
 	volume,
 }: {
-	deck: Role[];
+	deck: Card[];
 	index: number;
 	next: Action;
 	home: Action;
+	newGame: Action;
 	volume: number;
 }) {
 	const [held, setHeld] = useState(false);
 	const [seen, setSeen] = useState(false);
-	const role = deck[index];
-	const numbered = (role === "Detective" || role === "Doctor") && deck.indexOf(role) !== deck.lastIndexOf(role);
-	const name = numbered ? `${role} ${deck.slice(0, index + 1).filter((other) => other === role).length}` : role;
+	const { role, name } = deck[index];
 
 	// Fetch every face up front so a reveal is instant and requests don't depend on whose turn it is.
 	useEffect(() => {
-		for (const each of new Set(deck)) new Image().src = `/art/${each}.svg`;
+		for (const each of new Set(deck.map((card) => card.role))) new Image().src = `/art/${each}.svg`;
 	}, [deck]);
 
 	useEffect(() => {
@@ -170,9 +177,14 @@ export function Deal({
 				<h1>
 					Player {index + 1} of {deck.length}
 				</h1>
-				<button type="button" className="link" onClick={home}>
-					Home
-				</button>
+				<div className="actions">
+					<button type="button" className="link" onClick={newGame}>
+						New game
+					</button>
+					<button type="button" className="link" onClick={home}>
+						Home
+					</button>
+				</div>
 			</header>
 			<button
 				type="button"
@@ -199,6 +211,10 @@ export function Deal({
 				onContextMenu={(event) => event.preventDefault()}
 			>
 				<span className={held ? "card face" : "card"}>
+					{/* Hidden from the accessibility tree: the header says it, and the button stays "Hold to reveal". */}
+					<span className="seat" aria-hidden="true">
+						Player {index + 1}
+					</span>
 					{held ? (
 						<>
 							{/* biome-ignore lint/performance/noImgElement: static local SVG */}

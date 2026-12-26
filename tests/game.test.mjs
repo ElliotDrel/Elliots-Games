@@ -8,8 +8,9 @@ test("initial deck and recommended table sizes", () => {
 		const players = 5 + index;
 		const config = update(defaults, { players });
 		assert.equal(config.counts.Mafia, mafia);
-		assert.equal(config.counts.Civilian, players - mafia - 1);
-		assert.equal(config.counts.Detective, 1);
+		const detectives = players < 7 ? 0 : 1;
+		assert.equal(config.counts.Civilian, players - mafia - detectives);
+		assert.equal(config.counts.Detective, detectives);
 		assert.equal(config.counts.Doctor, 0);
 	}
 });
@@ -25,6 +26,48 @@ test("custom Mafia counts allow two votes but block fewer", () => {
 	assert.throws(() => deal(setRole(defaults, "Mafia", 0)), /Mafia/);
 	const largest = update(defaults, { players: maxPlayers });
 	assert.equal(balance(setRole(largest, "Mafia", 24)).error, "Remove 1 Mafia.");
+});
+
+test("detectives default by active seats, with manual overrides for small games", () => {
+	const six = update(defaults, { players: 7, auto: false, narrator: true });
+	assert.equal(six.counts.Detective, 0);
+	assert.equal(update(six, { narrator: false }).counts.Detective, 1);
+	assert.equal(update(six, { players: 8 }).counts.Detective, 1);
+	assert.equal(update(setRole(six, "Detective", 1), { timer: 60 }).counts.Detective, 1);
+	assert.equal(update(defaults, { players: 7, auto: false, firstKill: true }).counts.Detective, 1);
+});
+
+test("Civilian adjustments move the table size without silently changing other roles", () => {
+	const fewer = setRole(defaults, "Civilian", 6);
+	assert.equal(fewer.players, 9);
+	assert.deepEqual(fewer.counts, { ...defaults.counts, Civilian: 6 });
+	assert.deepEqual(setRole(fewer, "Civilian", 7), defaults);
+	assert.equal(setRole(update(defaults, { players: 5 }), "Civilian", 3).players, 5);
+});
+
+test("all five positions have exactly equal access to each card in a five-player deal", (t) => {
+	// Exhaust every Fisher-Yates branch once, including the rejected tail for size 5.
+	const game = setRole(setRole(update(defaults, { players: 5 }), "Doctor", 2), "Detective", 2);
+	const totals = Array.from({ length: 5 }, () => ({}));
+	const orders = new Set();
+	let draws = [];
+	t.mock.method(crypto, "getRandomValues", (buffer) => {
+		assert.ok(draws.length);
+		buffer[0] = draws.shift();
+		return buffer;
+	});
+	for (let i = 0; i < 120; i++) {
+		draws = [0xffffffff, i % 5, Math.floor(i / 5) % 4, Math.floor(i / 20) % 3, Math.floor(i / 60)];
+		const names = deal(game).map((card) => card.name);
+		orders.add(names.join(","));
+		names.forEach((name, seat) => {
+			totals[seat][name] = (totals[seat][name] ?? 0) + 1;
+		});
+		assert.equal(draws.length, 0);
+	}
+	assert.equal(orders.size, 120);
+	for (const seat of totals)
+		assert.deepEqual(seat, { Mafia: 24, "Detective 1": 24, "Detective 2": 24, "Doctor 1": 24, "Doctor 2": 24 });
 });
 
 test("only human mode permits a narrator card and first-night actions", () => {
@@ -45,11 +88,11 @@ test("extra roles displace civilians and a smaller table needs enough seats", ()
 	assert.equal(config.counts.Civilian, 0);
 	assert.equal(balance(config).rounds, 2);
 	assert.deepEqual(setRole(config, "Doctor", 3), config);
-	assert.deepEqual(setRole(config, "Civilian", 1), config);
+	assert.equal(setRole(config, "Civilian", 1).players, 11);
 	assert.deepEqual(setRole(config, "Narrator", 1), config);
 	assert.throws(() => deal(update(config, { players: 8 })), /remove 2 roles/);
 	for (const role of Object.keys(roles)) {
-		assert.equal(deal(config).filter((card) => card === role).length, config.counts[role]);
+		assert.equal(deal(config).filter((card) => card.role === role).length, config.counts[role]);
 	}
 });
 

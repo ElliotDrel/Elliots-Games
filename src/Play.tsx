@@ -1,8 +1,8 @@
 "use client";
 
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { type AudioSettings, ambience, playCue, playEffect, unlockAudio } from "./audio";
-import type { Config } from "./game";
+import { type AudioSettings, ambience, defaultAudio, playCue, playEffect, unlockAudio } from "./audio";
+import { balance, type Config } from "./game";
 import { type Cue, dawn, nightScript } from "./script";
 import "./play.css";
 
@@ -20,6 +20,7 @@ type Props = {
 	home: () => void;
 	rematch: () => void;
 	setup: () => void;
+	newGame: () => void;
 	settings: () => void;
 	audio: AudioSettings;
 };
@@ -44,7 +45,7 @@ const winCheck = "Narrator: check for a winner. No Mafia left, or Mafia equal to
 const encode = ({ phase, round, mode, index, extra, paused }: State) =>
 	[phase, round, mode, index, extra, paused ? 1 : 0].join(":");
 
-export default function Play({ config, progress, advance, home, rematch, setup, settings, audio }: Props) {
+export default function Play({ config, progress, advance, home, rematch, setup, newGame, settings, audio }: Props) {
 	const state = parse(progress, config.auto);
 	const { phase, round, mode, index, extra, paused } = state;
 	const speak = mode !== "s";
@@ -81,6 +82,12 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 	// The first day of an app-narrated game must produce the person who takes the phone.
 	const needsNarrator = config.auto && mode === "a";
 
+	// Muting is the player's choice: offer the Sound screen rather than switching voice back on for them.
+	const turnOnVoice = () => {
+		unlockAudio();
+		settings();
+	};
+
 	let screen: ReactNode;
 	if (phase === "night") {
 		screen = (
@@ -94,7 +101,6 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 				paused={paused}
 				setPaused={(value) => go({ index, paused: value })}
 				setIndex={(i) => go({ index: i, paused })}
-				setMode={(m) => go({ mode: m, index, paused })}
 				wake={wake}
 			/>
 		);
@@ -186,10 +192,16 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 						Take over
 					</button>
 					<p className="play-tip">You read each night from a one-page script.</p>
-					<button type="button" className="secondary" onClick={() => startNight(round + 1, "g")}>
-						Keep auto-narration
+					<button
+						type="button"
+						className="secondary"
+						onClick={audio.voice ? () => startNight(round + 1, "g") : turnOnVoice}
+					>
+						{audio.voice ? "Keep auto-narration" : "Turn on voice"}
 					</button>
-					<p className="play-tip">The phone speaks. You tap Next after each action.</p>
+					<p className="play-tip">
+						{audio.voice ? "The phone speaks. You tap Next after each action." : "Narrator voice is off."}
+					</p>
 					<button type="button" className="link" onClick={() => go({ phase: "out", index })}>
 						Back
 					</button>
@@ -294,16 +306,28 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 								Take the phone
 							</button>
 							<p className="play-tip">You read each night from a one-page script.</p>
-							<button type="button" className="secondary" onClick={() => startNight(1, "g")}>
-								Use phone narration
+							<button
+								type="button"
+								className="secondary"
+								onClick={audio.voice ? () => startNight(1, "g") : turnOnVoice}
+							>
+								{audio.voice ? "Use phone narration" : "Turn on voice"}
 							</button>
-							<p className="play-tip">The phone speaks. You tap Next after each action.</p>
+							<p className="play-tip">
+								{audio.voice ? "The phone speaks. You tap Next after each action." : "Narrator voice is off."}
+							</p>
 						</>
 					)}
 				</div>
 			</>
 		);
 	}
+
+	const playing = phase !== "start" && phase !== "hand" && phase !== "win";
+	const switchNarrator = () => {
+		unlockAudio();
+		go({ mode: mode === "s" ? "g" : "s", index, paused, extra });
+	};
 
 	return (
 		<div className="play">
@@ -312,8 +336,8 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 					Sound
 				</button>
 				{phase !== "win" && (
-					<button type="button" className="link" onClick={home}>
-						Quit
+					<button type="button" className="link" onClick={newGame}>
+						New game
 					</button>
 				)}
 				{phase !== "end" && phase !== "win" && (
@@ -321,8 +345,50 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 						End game
 					</button>
 				)}
+				{phase !== "win" && (
+					<button type="button" className="link" onClick={home}>
+						Quit
+					</button>
+				)}
 			</nav>
+			{phase !== "win" && <Rounds config={config} phase={phase === "end" ? extra : phase} round={round} />}
+			{playing && mode !== "a" && (
+				<div className="play-narrator">
+					<span>
+						{mode === "s" ? "You’re narrating" : audio.voice ? "Phone is narrating" : "Narrator voice is off"}
+					</span>
+					<button
+						type="button"
+						className="secondary"
+						onClick={mode === "s" && !audio.voice ? turnOnVoice : switchNarrator}
+					>
+						{mode !== "s" ? "Read it myself" : audio.voice ? "Use phone voice" : "Turn on voice"}
+					</button>
+				</div>
+			)}
 			{screen}
+		</div>
+	);
+}
+
+// A round is one night and the day after it. The total is a guess, so longer games grow the track.
+function Rounds({ config, phase, round }: { config: Config; phase: string; round: number }) {
+	const estimate = balance(config).rounds;
+	const done = phase === "out" || phase === "hand" ? round : round - 1;
+	const now = `${phase === "night" || phase === "start" ? "Night" : "Day"} ${round}`;
+	const count =
+		done > estimate
+			? `${done} rounds done, past the estimate of ${estimate}`
+			: `${done} of about ${estimate} rounds done`;
+	return (
+		<div className="play-rounds">
+			<p>{`${now}: ${count}`}</p>
+			<div aria-hidden="true">
+				{Array.from({ length: Math.max(estimate, round) }, (_, i) => (
+					// biome-ignore lint/suspicious/noArrayIndexKey: identical segments that never reorder
+					<span key={i} className={i < done ? "done" : i === round - 1 ? "now" : undefined} />
+				))}
+			</div>
 		</div>
 	);
 }
@@ -360,11 +426,10 @@ type NightProps = {
 	paused: boolean;
 	setPaused: (paused: boolean) => void;
 	setIndex: (index: number) => void;
-	setMode: (mode: Mode) => void;
 	wake: () => void;
 };
 
-function Night({ config, audio, round, mode, index, paused, setPaused, setIndex, setMode, wake }: NightProps) {
+function Night({ config, audio, round, mode, index, paused, setPaused, setIndex, wake }: NightProps) {
 	const cues = useMemo(() => nightScript(config, round), [config, round]);
 	const at = Math.min(index, cues.length - 1);
 	const last = at === cues.length - 1;
@@ -383,12 +448,6 @@ function Night({ config, audio, round, mode, index, paused, setPaused, setIndex,
 		setPaused(false);
 		setReplay((n) => n + 1);
 	};
-	const switchMode = mode !== "a" && (
-		<button type="button" className="link" onClick={() => setMode(script ? "g" : "s")}>
-			{script ? "Switch to step by step" : "Switch to one-page script"}
-		</button>
-	);
-
 	if (script) {
 		return (
 			<>
@@ -411,7 +470,6 @@ function Night({ config, audio, round, mode, index, paused, setPaused, setIndex,
 					<button type="button" className="primary" onClick={wake}>
 						Wake the town
 					</button>
-					{switchMode}
 				</div>
 			</>
 		);
@@ -465,7 +523,6 @@ function Night({ config, audio, round, mode, index, paused, setPaused, setIndex,
 						Previous line
 					</button>
 				)}
-				{switchMode}
 			</div>
 		</>
 	);
@@ -487,12 +544,13 @@ type DayProps = {
 
 function Day({ config, audio, round, speak, greet, check, announce, used, setUsed, vote, endGame }: DayProps) {
 	const cue = useMemo(() => dawn(config, round), [config, round]);
-	const [replay, setReplay] = useState(0);
-	const [greeting] = useState(greet);
+	const [request, setRequest] = useState(greet ? 1 : 0);
+	// A human narrator drops any pending call, so handing back to the phone stays quiet.
+	if (!speak && request) setRequest(0);
 	const [running, setRunning] = useState(false);
 	const left = Math.max(0, config.timer - used);
 
-	useCue(speak && (greeting || replay > 0) ? cue : undefined, audio.voice, replay);
+	useCue(speak && request ? cue : undefined, audio.voice, request);
 
 	const tick = useEffectEvent(() => {
 		if (left === 1) playEffect("bell", audio.effects);
@@ -513,7 +571,7 @@ function Day({ config, audio, round, speak, greet, check, announce, used, setUse
 						className="link"
 						onClick={() => {
 							unlockAudio();
-							setReplay(replay + 1);
+							setRequest(request + 1);
 						}}
 					>
 						Repeat
@@ -637,36 +695,22 @@ const channels = [
 	["effects", "Sound effects"],
 ] as const;
 
-const lastLevels: Partial<AudioSettings> = {};
-
 export function AudioControls({ audio, onChange }: { audio: AudioSettings; onChange: (a: AudioSettings) => void }) {
 	return (
 		<div className="play-audio">
 			{channels.map(([key, label]) => (
-				<div key={key}>
-					<label className="play-switch">
-						<span>{label}</span>
-						<input
-							type="checkbox"
-							role="switch"
-							checked={audio[key] > 0}
-							onChange={(e) => {
-								unlockAudio();
-								if (!e.target.checked) lastLevels[key] = audio[key];
-								onChange({ ...audio, [key]: e.target.checked ? lastLevels[key] || 70 : 0 });
-							}}
-						/>
-					</label>
+				<label key={key} className="play-switch">
+					<span>{label}</span>
 					<input
-						type="range"
-						min={0}
-						max={100}
-						step={5}
-						value={audio[key]}
-						aria-label={`${label} volume`}
-						onChange={(e) => onChange({ ...audio, [key]: Number(e.target.value) })}
+						type="checkbox"
+						role="switch"
+						checked={audio[key] > 0}
+						onChange={(e) => {
+							unlockAudio();
+							onChange({ ...audio, [key]: e.target.checked ? defaultAudio[key] : 0 });
+						}}
 					/>
-				</div>
+				</label>
 			))}
 		</div>
 	);

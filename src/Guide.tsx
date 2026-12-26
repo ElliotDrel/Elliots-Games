@@ -6,6 +6,8 @@ import "./guide.css";
 
 type Seat = "" | "red" | "out" | "phone";
 
+const listed = [...new Set<Role>(["Civilian", "Mafia", ...(Object.keys(roles) as Role[])])];
+
 const spots = Array.from({ length: 8 }, (_, i) => {
 	const angle = (i * Math.PI) / 4 - Math.PI / 2;
 	return { id: i, x: Math.round(50 + 36 * Math.cos(angle)), y: Math.round(50 + 36 * Math.sin(angle)) };
@@ -152,7 +154,7 @@ export function How() {
 
 			<h2>The roles</h2>
 			<ul className="guide-roles">
-				{(Object.keys(roles) as Role[]).map((role) => (
+				{listed.map((role) => (
 					<li key={role}>
 						{/* biome-ignore lint/performance/noImgElement: static local SVG */}
 						<img src={`/art/${role}.svg`} alt="" loading="lazy" />
@@ -258,7 +260,7 @@ export function Learn() {
 						<tr>
 							<th scope="row">5–6</th>
 							<td>1</td>
-							<td>Detective</td>
+							<td>Civilians only</td>
 						</tr>
 						<tr>
 							<th scope="row">7–8</th>
@@ -287,6 +289,7 @@ export function Learn() {
 						</tr>
 					</tbody>
 				</table>
+				<p>Suggested: no Detective with 5–6 active players, one from 7.</p>
 				<p>Adding a Godfather adds to the Mafia team. To replace one Mafia, also lower Mafia by one.</p>
 				<p>Add one new role at a time with a new group.</p>
 			</Section>
@@ -294,7 +297,7 @@ export function Learn() {
 			<Section title="Hosting a great game">
 				<ul>
 					<li>Sit in a circle so everyone can see every finger.</li>
-					<li>Play a quick first round with only Mafia, Detective and Civilians for beginners.</li>
+					<li>For beginners, play a quick first round with Mafia and Civilians, plus a Detective from 7 players.</li>
 					<li>Set a discussion timer of a few minutes if debates drag.</li>
 					<li>Read calmly, and give every night action the same pause.</li>
 					<li>Announce results without hints. Don’t look at anyone in particular.</li>

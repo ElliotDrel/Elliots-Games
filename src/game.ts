@@ -95,6 +95,12 @@ function recommended(config: Config) {
 	return Math.max(1, Math.min(Math.floor((seats(config) - 5) / 2), Math.floor(seats(config) / 3)));
 }
 
+// At five or six, one wrong vote and one kill leave only three or four
+// players. Save the Detective for tables with a third baseline vote.
+function detective(config: Config) {
+	return Number(config.players - Number(config.narrator) >= 7);
+}
+
 function fill(config: Config) {
 	const counts = { ...config.counts, Narrator: Number(config.narrator), Civilian: 0 };
 	counts.Civilian = Math.max(0, config.players - Object.values(counts).reduce((n, count) => n + count, 0));
@@ -108,15 +114,23 @@ export function update(config: Config, changes: Partial<Omit<Config, "counts">>)
 		next.firstKill = false;
 		next.narrator = false;
 	}
+	if (config.counts.Detective === detective(config)) {
+		next.counts = { ...next.counts, Detective: detective(next) };
+	}
 	if (next.auto || !next.counts.Detective) next.firstInvestigate = false;
 	if (!config.counts.Godfather && config.counts.Mafia === recommended(config)) {
-		next.counts = { ...config.counts, Mafia: recommended(next) };
+		next.counts = { ...next.counts, Mafia: recommended(next) };
 	}
 	return fill(next);
 }
 
 export function setRole(config: Config, role: Role, count: number): Config {
-	if (role === "Civilian" || role === "Narrator") return config;
+	if (role === "Narrator") return config;
+	if (role === "Civilian") {
+		// Editing a specific role keeps every other card in the deck.
+		const players = config.players + count - config.counts.Civilian;
+		return players < 5 || players > maxPlayers || count < 0 ? config : fill({ ...config, players });
+	}
 	const multiple = role === "Mafia" || role === "Doctor" || role === "Detective";
 	const limit = config.counts[role] + config.counts.Civilian;
 	const value = Math.max(0, Math.min(count, multiple ? limit : Math.min(1, limit)));
@@ -146,12 +160,35 @@ export function balance(config: Config) {
 	return { rounds, error: fix(players, need, remove < mafia ? `${remove} Mafia` : "") };
 }
 
-export function deal(config: Config): Role[] {
+// Reject the incomplete last group so every index has equally many outcomes.
+function randomIndex(size: number) {
+	const range = 2 ** 32;
+	const limit = range - (range % size);
+	const value = new Uint32Array(1);
+	do {
+		crypto.getRandomValues(value);
+	} while (value[0] >= limit);
+	return value[0] % size;
+}
+
+export type Card = { role: Role; name: string };
+
+// Number before shuffling so even Doctor 1 and Doctor 2 can land in any seat.
+// A saved deal from before this change keeps its original reveal order.
+export function cards(roles: Role[]): Card[] {
+	const seen = { Detective: 0, Doctor: 0 };
+	return roles.map((role) => {
+		const numbered = (role === "Detective" || role === "Doctor") && roles.indexOf(role) !== roles.lastIndexOf(role);
+		return { role, name: numbered ? `${role} ${++seen[role]}` : role };
+	});
+}
+
+export function deal(config: Config): Card[] {
 	const { error } = balance(config);
 	if (error) throw new Error(error);
-	const deck = (Object.keys(roles) as Role[]).flatMap((role) => Array<Role>(config.counts[role]).fill(role));
+	const deck = cards((Object.keys(roles) as Role[]).flatMap((role) => Array<Role>(config.counts[role]).fill(role)));
 	for (let i = deck.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
+		const j = randomIndex(i + 1);
 		[deck[i], deck[j]] = [deck[j], deck[i]];
 	}
 	return deck;

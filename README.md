@@ -15,17 +15,19 @@ For the production game with offline support, use `pnpm build` and then `pnpm st
 
 ## Play
 
-- Choose **Play**, set the number of cards and pick Auto or Human. The gear opens roles and house rules.
-- Everyone privately holds to reveal, releases to hide and advances before passing the phone.
+- Choose **Play**, set the number of cards and pick Auto or Human. Adjust the core roles directly. **More roles** opens advanced roles and house rules. Hover or tap ⓘ for help.
+- The player count sets the suggested deck. The Civilian buttons change the total while keeping the other cards. Other roles take a Civilian's seat.
+- Check the player number on the card. Hold to reveal, release to hide and advance before passing the phone.
 - In Auto, listen to the sample with the speaker turned up. The phone runs the first night. The first player voted out reads the script or taps Next after observing each action.
 - In Human, a volunteer or the randomly dealt narrator runs the game from the start.
-- Vote in person. The narrator tracks outcomes and selects **End game** to declare the winner.
+- Once someone is narrating, switch between **Read it myself** and **Use phone voice** at the current cue. The bar shows the day or night and completed rounds against the starting estimate.
+- Vote in person. The narrator tracks outcomes and selects **End game** to declare the winner. **New game** lets you start over.
 
 ## Storage and sound
 
-No account, names or remote game service. This browser stores the setup, sound levels and active game, including the shuffled cards while dealing. Anyone with access to the browser's developer tools can inspect that save. The game discards the deck after the last reveal and clears progress on victory or confirmed exit. The app cache includes illustrations, fonts and voice cues. Wait for the initial load to complete before going offline.
+No account, names or remote game service. This browser stores setup, sound switches and the active game, including the shuffled cards while dealing. Anyone with access to the browser's developer tools can inspect that save. The game discards the deck after the last reveal. Reopening offers **Resume game** or **New game**. Progress clears on victory, confirmed exit or 24 hours without game progress. Settings stay saved.
 
-The included narrator was synthesized locally using Windows Speech. The [render recipe](scripts/render-voice.ps1) needs Windows PowerShell, Microsoft David Desktop and FFmpeg. It prints start offsets and durations. If rerendering, update the millisecond boundaries in [audio.ts](src/audio.ts) to match. Night wind and game effects use Web Audio.
+The sample and the first spoken cue use the same [OpenAI Sound recording](docs/voice.md). Adjust volume on the device. Night wind and game effects use Web Audio. Wait for the first production load to finish before going offline. The cache includes all [page URLs](src/paths.ts), illustrations, fonts and voice cues.
 
 ## Verification
 

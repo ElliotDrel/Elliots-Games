@@ -178,7 +178,7 @@ select {
 	display: block;
 	width: 100%;
 	height: min(150cqi, calc(100svh - 260px));
-	min-height: 240px;
+	min-height: 120px;
 	object-fit: cover;
 	-webkit-mask-image: linear-gradient(#000 72%, transparent);
 	mask-image: linear-gradient(#000 72%, transparent);
@@ -204,6 +204,15 @@ select {
 	margin: 16px 0 12px;
 	font-family: var(--display);
 	font-size: clamp(1rem, 4.8cqi, 1.25rem);
+}
+
+.start {
+	display: flex;
+	gap: 12px;
+}
+
+.start button {
+	padding-inline: 8px;
 }
 
 .menu {
@@ -266,6 +275,22 @@ main:has(> .deal) {
 	box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
 }
 
+/* Whose turn it is, on both sides of the card. */
+
+.seat {
+	flex: none;
+	padding: 6px 8px 10px;
+	border-bottom: 4px double var(--bg);
+	background: var(--gold);
+	color: var(--bg);
+	font-family: var(--display);
+	font-size: clamp(2.8rem, 17vw, 4.4rem);
+	font-weight: 800;
+	font-variant-numeric: lining-nums;
+	line-height: 1;
+	white-space: nowrap;
+}
+
 /* Zero basis: artwork never dictates the card's height. */
 .card-back,
 .face img {
@@ -284,6 +309,7 @@ main:has(> .deal) {
 }
 
 .face img {
+	min-height: 72px;
 	object-fit: cover;
 	object-position: center 30%;
 }
@@ -314,6 +340,12 @@ main:has(> .deal) {
 
 .ability {
 	color: var(--muted);
+}
+
+.actions {
+	display: flex;
+	gap: 12px;
+	white-space: nowrap;
 }
 
 .grip {
@@ -351,6 +383,11 @@ main:has(> .deal) {
 		object-position: center 36%;
 	}
 
+	.seat {
+		padding-block: 4px 6px;
+		font-size: 2.6rem;
+	}
+
 	.dossier {
 		padding-bottom: 10px;
 	}
@@ -361,6 +398,16 @@ main:has(> .deal) {
 
 	.grip {
 		min-height: 48px;
+	}
+}
+
+@media (max-width: 360px) {
+	.bar h1 {
+		font-size: 1.15rem;
+	}
+
+	.actions {
+		gap: 8px;
 	}
 }
 
@@ -411,6 +458,11 @@ main:has(> .deal) {
 
 	main:has(> .deal) {
 		height: calc(100dvh - 48px);
+	}
+
+	/* Leave room for the frame's margins. */
+	.cover {
+		height: min(150cqi, calc(100svh - 310px));
 	}
 }
 
