@@ -1,5 +1,6 @@
 ﻿$ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Speech
+New-Item -ItemType Directory -Force .scratch | Out-Null
 $speaker=New-Object System.Speech.Synthesis.SpeechSynthesizer
 $speaker.SelectVoice("Microsoft David Desktop")
 $speaker.Rate=-1

@@ -159,3 +159,45 @@ test("help, strategy, sound and small screens", async ({ page: p }) => {
 	await p.getByText("Advanced roles", { exact: true }).tap();
 	await expect.poll(() => p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("all role explanations, unavailable actions, timers and sound controls", async ({ page: p }) => {
+	await tap(p, "Settings");
+	const sliders = p.getByRole("slider");
+	await expect(sliders).toHaveCount(3);
+	for (const s of await sliders.all()) {
+		await s.press("End");
+		await expect(s).toHaveValue("100");
+		await s.press("ArrowLeft");
+		await expect(s).toHaveValue("95");
+	}
+	await tap(p, "Back");
+	await tap(p, "Play");
+	for (const label of ["the narrator", "estimated rounds", "Mafia", "Doctor", "Detective", "Civilian"]) {
+		await tap(p, `About ${label}`);
+		await expect(p.getByRole("dialog")).toBeVisible();
+		await tap(p, "Got it");
+	}
+	await tap(p, gear);
+	for (const name of ["First-night kill", "First-night investigation"]) {
+		const control = p.getByRole("switch", { name });
+		await expect(control).toBeDisabled();
+		await control.scrollIntoViewIfNeeded();
+		// These intentionally explain themselves on a physical tap while aria-disabled.
+		const box = await control.boundingBox();
+		if (!box) throw new Error(name);
+		await p.touchscreen.tap(box.x + 10, box.y + box.height / 2);
+		await expect(p.getByRole("dialog")).toContainText("human narrator");
+		await tap(p, "Got it");
+	}
+	await p.getByText("Advanced roles", { exact: true }).tap();
+	for (const name of ["Jester", "Godfather", "Vigilante", "Bodyguard"]) {
+		await tap(p, `About ${name}`);
+		await expect(p.getByRole("dialog")).toContainText(name);
+		await tap(p, "Got it");
+	}
+	const timer = p.getByRole("combobox");
+	for (const value of ["60", "120", "180", "300", "0"]) {
+		await timer.selectOption(value);
+		await expect(timer).toHaveValue(value);
+	}
+});
