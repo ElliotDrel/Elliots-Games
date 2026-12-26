@@ -1,0 +1,37 @@
+{
+	"name": "night-shift",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"knip": {
+		"entry": [
+			"scripts/worker.js"
+		]
+	},
+	"scripts": {
+		"dev": "next dev",
+		"test": "node --experimental-strip-types --test tests/*.test.mts",
+		"build": "next build && node scripts/offline.mjs",
+		"start": "next start",
+		"lint": "eslint && biome check . && knip",
+		"typecheck": "next typegen && tsc --noEmit",
+		"format": "biome check --write .",
+		"check": "pnpm lint && pnpm typecheck && pnpm build"
+	},
+	"dependencies": {
+		"next": "16.5.0",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
+		"@types/node": "^20",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
+		"eslint": "^10",
+		"eslint-config-next": "16.5.0",
+		"knip": "^6.52.0",
+		"typescript": "^5"
+	},
+	"packageManager": "pnpm@12.30.1"
+}
