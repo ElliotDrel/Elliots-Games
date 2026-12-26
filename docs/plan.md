@@ -20,11 +20,11 @@ One phone. One room. Everyone plays. Replace the cards and the repetitive instru
 Count active players excluding any narrator card. Subtract one if a first kill is scheduled. Subtract twice the Mafia team size, including the Godfather. Divide by two and round up for baseline discussion opportunities. This models wrong votes and successful kills, not a guaranteed duration. An early correct vote can end play, saves can extend it and extra attacks can shorten it.
 
 | Active seats without first kill | Suggested Mafia | Detectives |
-| --- | --- | --- |
-| 5–8 | 1 | 1 |
-| 9–10 | 2 | 1 |
-| 11–12 | 3 | 1 |
-| 13–14 | 4 | 1 |
+| ------------------------------- | --------------- | ---------- |
+| 5–8                             | 1               | 1          |
+| 9–10                            | 2               | 1          |
+| 11–12                           | 3               | 1          |
+| 13–14                           | 4               | 1          |
 
 Default to three opportunities where possible. Warn at two. Block one or fewer and give the smallest seat or Mafia adjustment. For ten players and four Mafia, add one player or remove one Mafia. No arbitrary restrictions on house rules beyond a usable deck.
 
