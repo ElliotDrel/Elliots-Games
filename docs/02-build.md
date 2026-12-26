@@ -29,6 +29,13 @@ December 26, 2026 · first local build
 
 **Offline.** The production build makes a worker with a per-build cache. Install all required local files together. Wait for earlier clients to close before activating an update. Keep user data separate from the app cache. Test in a clean profile, then reload without network access.
 
+## Simplifications from the proposal
+
+- The introduction fits on one page. The first round teaches each step, and help stays available during the game.
+- The public record uses a chronological list with both crews and their voters. This keeps names readable on a phone. Memory mode still shows the final recap after the game.
+- Destructive actions always ask for confirmation. A group owns its history, with no editor for individual results.
+- The local build uses pnpm 12.30.1, Next.js 16.5.0, React 19.3.1 and TypeScript. It has no deployment configuration or Git remote. The local test address works on the host computer only.
+
 ## Verification plan
 
 1. Test both winning sides for every table size, malformed imports, illegal moves, wraparound leadership, reload and duplicate completion.
