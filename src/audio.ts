@@ -1,9 +1,10 @@
 import type { Cue } from "./script";
 
 export type AudioSettings = { voice: number; ambience: number; effects: number };
+export const defaultAudio: AudioSettings = { voice: 100, ambience: 50, effects: 85 };
 
-// Millisecond boundaries in the one offline recording. Spoken numbers 1–50
-// follow the script so a second Doctor can be called without a second take.
+// Start times in the offline Sound recording, in milliseconds. Spoken numbers
+// 1–50 follow the named cues. The last boundary marks the end of the track.
 const phrases = [
 	"close",
 	"meet",
@@ -20,10 +21,10 @@ const phrases = [
 	"discuss",
 ];
 const boundaries = [
-	0, 2482, 6905, 12339, 14880, 16246, 17345, 18299, 22582, 26623, 32040, 37844, 40257, 42019, 42859, 43555, 44369,
-	45231, 46151, 47110, 48051, 48778, 49677, 50531, 51489, 52456, 53443, 54522, 55541, 56667, 57914, 58853, 59947, 60881,
-	62108, 63279, 64534, 65799, 67119, 68514, 69875, 71064, 72342, 73196, 74374, 75490, 76690, 77906, 79175, 80515, 81820,
-	82951, 84172, 85147, 86419, 87633, 88917, 90227, 91592, 93022, 94414, 95644, 96966, 97915,
+	0, 2160, 5810, 10890, 13210, 14760, 15740, 16620, 20560, 24620, 29250, 33900, 36130, 37920, 38649, 39368, 40108,
+	40827, 41578, 42467, 43196, 43851, 44623, 45552, 46690, 47684, 48861, 50038, 51202, 52470, 53791, 54942, 56145, 56795,
+	57885, 58985, 60125, 61215, 62295, 63575, 64695, 65785, 66975, 67635, 68525, 69555, 70535, 71525, 72605, 73865, 75005,
+	76155, 77325, 78515, 79745, 80925, 82105, 83185, 84315, 85495, 86585, 87755, 89015, 89655,
 ];
 let context: AudioContext | undefined;
 let recording: Promise<AudioBuffer | null> | undefined;

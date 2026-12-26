@@ -41,5 +41,5 @@ foreach ($k in $clips.Keys){
 }
 $stream.Dispose()
 $speaker.Dispose()
-ffmpeg -hide_banner -loglevel error -f s16le -ar 22050 -ac 1 -i .scratch/voice.raw -af "highpass=f=85,acompressor=threshold=-17dB:ratio=2:attack=12:release=120:makeup=2,alimiter=limit=0.90:latency=1" -c:a libmp3lame -b:a 64k -y public/audio/narrator.mp3
-Get-Item public/audio/narrator.mp3 | Select-Object Length
+ffmpeg -hide_banner -loglevel error -f s16le -ar 22050 -ac 1 -i .scratch/voice.raw -af "highpass=f=85,acompressor=threshold=-17dB:ratio=2:attack=12:release=120:makeup=2,alimiter=limit=0.90:latency=1" -c:a libmp3lame -b:a 64k -y .scratch/legacy-narrator.mp3
+Get-Item .scratch/legacy-narrator.mp3 | Select-Object Length
