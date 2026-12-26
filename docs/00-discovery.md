@@ -10,15 +10,15 @@ I found several worthwhile alternatives and tested four of them directly in the 
 
 ## 1. Existing games
 
-| Game | Players | What makes it interesting | Verdict |
-|---|---:|---|---|
-| [The Resistance](https://the-resistance-game.com/) | 3–12 | Private rooms, bots, QR invites, voice and text chat | **Best overall** |
-| [CSIESheep](https://games.csiesheep.com/the_resistance/) | 5–10 | Solo play, adjustable bot difficulty, automated discussion | **Best for exploring gameplay** |
-| [Resistance Game](https://resistancegame.win/) | 5–10 | Prison-break theme, four visual styles, immersive lobby | **Best design inspiration** |
-| [TheSilican](https://thesilican.com/resistance/) | 5–10 | Simple interface, classic and customizable modes | Best simplicity reference |
-| [Avalon Online](https://avalon-game.com/) | 5–10 | Extensive roles, expansions, spectators, history | Best advanced features |
-| [ProAvalon](https://www.proavalon.com/) | Multiplayer | Competitive community, statistics, extensive settings | Too complicated for our audience |
-| [nrebel](https://nrebel.com/) | 5–10 | Instant matchmaking and automatic bot filling | Interesting onboarding |
+| Game                                                     |     Players | What makes it interesting                                  | Verdict                          |
+| -------------------------------------------------------- | ----------: | ---------------------------------------------------------- | -------------------------------- |
+| [The Resistance](https://the-resistance-game.com/)       |        3–12 | Private rooms, bots, QR invites, voice and text chat       | **Best overall**                 |
+| [CSIESheep](https://games.csiesheep.com/the_resistance/) |        5–10 | Solo play, adjustable bot difficulty, automated discussion | **Best for exploring gameplay**  |
+| [Resistance Game](https://resistancegame.win/)           |        5–10 | Prison-break theme, four visual styles, immersive lobby    | **Best design inspiration**      |
+| [TheSilican](https://thesilican.com/resistance/)         |        5–10 | Simple interface, classic and customizable modes           | Best simplicity reference        |
+| [Avalon Online](https://avalon-game.com/)                |        5–10 | Extensive roles, expansions, spectators, history           | Best advanced features           |
+| [ProAvalon](https://www.proavalon.com/)                  | Multiplayer | Competitive community, statistics, extensive settings      | Too complicated for our audience |
+| [nrebel](https://nrebel.com/)                            |        5–10 | Instant matchmaking and automatic bot filling              | Interesting onboarding           |
 
 The first four were browser-tested. The remaining three were reviewed through their published information.
 
@@ -65,16 +65,16 @@ The fun comes from lying, accusing, defending yourself and figuring out who to t
 
 ### The experience
 
-| Stage | What the software handles |
-|---|---|
-| Lobby | Create a room, share a link, enter a name |
-| Identity | Privately distribute hidden roles |
-| Discussion | Display relevant information while everyone talks |
-| Selection | Let players nominate participants |
-| Voting | Collect private decisions and reveal them together |
-| Resolution | Process anonymous actions and update the board |
-| History | Preserve previous decisions for deduction |
-| Endgame | Reveal identities, review the game, play again |
+| Stage      | What the software handles                          |
+| ---------- | -------------------------------------------------- |
+| Lobby      | Create a room, share a link, enter a name          |
+| Identity   | Privately distribute hidden roles                  |
+| Discussion | Display relevant information while everyone talks  |
+| Selection  | Let players nominate participants                  |
+| Voting     | Collect private decisions and reveal them together |
+| Resolution | Process anonymous actions and update the board     |
+| History    | Preserve previous decisions for deduction          |
+| Endgame    | Reveal identities, review the game, play again     |
 
 I'd develop an original ruleset around these familiar social-deduction mechanics.
 
@@ -135,16 +135,16 @@ No code written or projects created. The audit is complete.
 
 Exactly the philosophy behind [Manic Minute](https://manic-minute.elliotdrel.com/).
 
-| Physical component | Digital replacement |
-|---|---|
-| Identity cards | Private role reveal |
+| Physical component                     | Digital replacement          |
+| -------------------------------------- | ---------------------------- |
+| Identity cards                         | Private role reveal          |
 | Closing eyes and identifying teammates | Private teammate information |
-| Leader token | Automatic turn rotation |
-| Voting cards | Simultaneous private voting |
-| Secret action cards | Anonymous submissions |
-| Game board and markers | Synchronized scoreboard |
-| Rulebook | Contextual instructions |
-| Shuffling and dealing | Instant setup and rematches |
+| Leader token                           | Automatic turn rotation      |
+| Voting cards                           | Simultaneous private voting  |
+| Secret action cards                    | Anonymous submissions        |
+| Game board and markers                 | Synchronized scoreboard      |
+| Rulebook                               | Contextual instructions      |
+| Shuffling and dealing                  | Instant setup and rematches  |
 
 ## Our guiding principle
 
@@ -164,7 +164,7 @@ That means:
 
 ## The experience we're aiming for
 
-Someone says, *“Let's play Resistance.”*
+Someone says, _“Let's play Resistance.”_
 
 One person opens the website. Everyone scans a QR code, enters their name, and they're playing within **30 seconds**.
 
@@ -207,13 +207,13 @@ Once everyone is ready, phones go down.
 
 I'd center our game around five moments.
 
-| Phase | Around the table | On the phone |
-|---|---|---|
-| **Discussion** | Argue about who can be trusted | Reference the board |
-| **Nomination** | A leader proposes a group | Select players |
-| **Vote** | Make your case and convince others | Privately cast a vote |
-| **Action** | Selected players conceal their intentions | Submit a secret decision |
-| **Reveal** | React, accuse and reassess | Display the collective outcome |
+| Phase          | Around the table                          | On the phone                   |
+| -------------- | ----------------------------------------- | ------------------------------ |
+| **Discussion** | Argue about who can be trusted            | Reference the board            |
+| **Nomination** | A leader proposes a group                 | Select players                 |
+| **Vote**       | Make your case and convince others        | Privately cast a vote          |
+| **Action**     | Selected players conceal their intentions | Submit a secret decision       |
+| **Reveal**     | React, accuse and reassess                | Display the collective outcome |
 
 Each cycle creates new information, giving everyone more evidence to work with.
 
@@ -250,11 +250,11 @@ I've added this as our first discussion item.
 
 In the physical game, part of the challenge is remembering who voted for whom. Software gives us the opportunity to change that.
 
-| Option | Experience |
-|---|---|
-| **A. Memory** | Players must remember previous decisions themselves. |
+| Option                  | Experience                                                        |
+| ----------------------- | ----------------------------------------------------------------- |
+| **A. Memory**           | Players must remember previous decisions themselves.              |
 | **B. Optional history** | Players can look up previous public decisions whenever they want. |
-| **C. Full history** | Everyone always sees a complete voting and outcome matrix. |
+| **C. Full history**     | Everyone always sees a complete voting and outcome matrix.        |
 
 **I'd lean toward B.** It rewards logical deduction, makes the game more approachable for newcomers and keeps the table conversation central.
 
@@ -284,15 +284,15 @@ What do you think?
 
 We could offer two distinct play modes.
 
-| | One phone | Everyone's phone |
-|---|---|---|
-| Setup | Enter everyone's names | Scan QR code |
-| Secret identities | Pass the phone around | Check privately |
-| Team selection | Leader uses shared phone | Leader uses own phone |
-| Public voting | Simultaneous thumbs up/down | Digital voting |
-| Secret actions | Pass phone between selected players | Submit privately |
-| Game board | Phone in the middle | Synchronized across devices |
-| Internet | Can work offline after loading | Required for online rooms |
+|                   | One phone                           | Everyone's phone            |
+| ----------------- | ----------------------------------- | --------------------------- |
+| Setup             | Enter everyone's names              | Scan QR code                |
+| Secret identities | Pass the phone around               | Check privately             |
+| Team selection    | Leader uses shared phone            | Leader uses own phone       |
+| Public voting     | Simultaneous thumbs up/down         | Digital voting              |
+| Secret actions    | Pass phone between selected players | Submit privately            |
+| Game board        | Phone in the middle                 | Synchronized across devices |
+| Internet          | Can work offline after loading      | Required for online rooms   |
 
 For one-phone mode, we'd need to be particularly thoughtful about privacy. For example, every handoff would show a neutral screen saying **“Pass to Elliot”** before revealing anything sensitive.
 
@@ -363,11 +363,13 @@ Anyone joining through a QR code would bypass both screens and go directly to en
 We have two reasonable approaches.
 
 **A. Organize around actions**
+
 - New Game → Choose number of phones
 - Join Game
 - How to Play
 
 **B. Organize around play modes**
+
 - Play on One Phone
 - Host a Game
 - Join a Game
@@ -445,12 +447,12 @@ What do you think?
 
 We'll have a single toggle called **Show instructions** during game setup.
 
-| Scenario | Default |
-|---|---|
-| First time on this device | On |
-| Previously played on this device | Off |
+| Scenario                           | Default        |
+| ---------------------------------- | -------------- |
+| First time on this device          | On             |
+| Previously played on this device   | Off            |
 | Experienced player on a new device | Can toggle off |
-| Returning player with new friends | Can toggle on |
+| Returning player with new friends  | Can toggle on  |
 
 The preference applies to the current game. We'll remember locally once a game has been completed.
 

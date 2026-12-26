@@ -118,12 +118,12 @@ An unfinished game would make **Resume Game** the primary action.
 
 As agreed, we'll automatically determine the default using local play history.
 
-| Scenario | Instructions |
-|---|---|
-| New device | On |
-| Previously completed a game | Off |
-| New group on an existing device | On |
-| Manual override | Always available |
+| Scenario                        | Instructions     |
+| ------------------------------- | ---------------- |
+| New device                      | On               |
+| Previously completed a game     | Off              |
+| New group on an existing device | On               |
+| Manual override                 | Always available |
 
 # 5. Teaching the game
 
@@ -186,15 +186,15 @@ I'd develop an original social deduction ruleset around the familiar mechanics w
 
 The high-level experience would be:
 
-| Phase | Experience |
-|---|---|
-| **Leadership** | The game identifies whose turn it is to lead. |
-| **Discussion** | Everyone argues about who can be trusted. |
-| **Nomination** | The leader selects participants. |
-| **Decision** | The table decides who proceeds. |
-| **Secret action** | Selected players privately make decisions. |
-| **Reveal** | Everyone discovers the collective outcome. |
-| **Progression** | The board updates and leadership rotates. |
+| Phase             | Experience                                    |
+| ----------------- | --------------------------------------------- |
+| **Leadership**    | The game identifies whose turn it is to lead. |
+| **Discussion**    | Everyone argues about who can be trusted.     |
+| **Nomination**    | The leader selects participants.              |
+| **Decision**      | The table decides who proceeds.               |
+| **Secret action** | Selected players privately make decisions.    |
+| **Reveal**        | Everyone discovers the collective outcome.    |
+| **Progression**   | The board updates and leadership rotates.     |
 
 One gameplay variation I'd prototype is allowing a challenger to propose an alternative lineup before the collective vote. That could create interesting arguments while preventing repeated voting from stalling the game.
 
@@ -273,11 +273,11 @@ I'd also support landscape orientation for the shared board if it improves visib
 
 As agreed, three modes.
 
-| Mode | Behavior |
-|---|---|
-| Memory only | Current board and outcomes |
+| Mode                   | Behavior                                |
+| ---------------------- | --------------------------------------- |
+| Memory only            | Current board and outcomes              |
 | **Optional — Default** | Full public history available on demand |
-| Always visible | Public history permanently displayed |
+| Always visible         | Public history permanently displayed    |
 
 History would include:
 
@@ -334,16 +334,16 @@ I'd avoid elaborate rankings and achievements initially.
 
 Keep settings out of the way during normal gameplay.
 
-| Setting | Proposed default |
-|---|---|
-| Guided play | Automatic |
-| Voting history | Optional |
-| Sound effects | On |
-| Haptic feedback | On, where supported |
-| Discussion timer | Off |
-| Keep screen awake | On, where supported |
-| Reduced motion | Follow device |
-| Confirm irreversible actions | On |
+| Setting                      | Proposed default    |
+| ---------------------------- | ------------------- |
+| Guided play                  | Automatic           |
+| Voting history               | Optional            |
+| Sound effects                | On                  |
+| Haptic feedback              | On, where supported |
+| Discussion timer             | Off                 |
+| Keep screen awake            | On, where supported |
+| Reduced motion               | Follow device       |
+| Confirm irreversible actions | On                  |
 
 Also include:
 
@@ -389,19 +389,19 @@ I'd settle the specific theme and branding separately.
 
 I'd use a similar foundation to [Manic Minute](https://github.com/ElliotDrel/manic-minute-online).
 
-| Component | Technology |
-|---|---|
-| Framework | Next.js |
-| Language | TypeScript |
-| Interface | React and CSS |
-| Storage | Local browser storage |
-| Offline support | PWA |
-| Hosting | Vercel |
-| Game logic | Independent, testable TypeScript engine |
-| Backend | None |
-| Database | None |
-| Authentication | None |
-| Analytics | None |
+| Component       | Technology                              |
+| --------------- | --------------------------------------- |
+| Framework       | Next.js                                 |
+| Language        | TypeScript                              |
+| Interface       | React and CSS                           |
+| Storage         | Local browser storage                   |
+| Offline support | PWA                                     |
+| Hosting         | Vercel                                  |
+| Game logic      | Independent, testable TypeScript engine |
+| Backend         | None                                    |
+| Database        | None                                    |
+| Authentication  | None                                    |
+| Analytics       | None                                    |
 
 The game engine should be independent of the interface so we can change the balancing, test different rules and introduce variations later without rebuilding the UI.
 
@@ -423,14 +423,14 @@ The game engine should be independent of the interface so we can change the bala
 
 I'd work toward a playable game as quickly as possible.
 
-| Phase | Deliverable |
-|---|---|
-| **1. Foundation** | Original rules, game engine and automated tests |
+| Phase                      | Deliverable                                                       |
+| -------------------------- | ----------------------------------------------------------------- |
+| **1. Foundation**          | Original rules, game engine and automated tests                   |
 | **2. First playable game** | Setup, identities, decisions, secret actions, results and rematch |
-| **3. Usability** | Guided play, history, private handoffs and recovery |
-| **4. Persistence** | Saved groups, statistics, backups and offline support |
-| **5. Polish** | Visual identity, illustrations, animations, sounds and haptics |
-| **6. Validation** | Mobile testing, real-world playtesting and refinement |
+| **3. Usability**           | Guided play, history, private handoffs and recovery               |
+| **4. Persistence**         | Saved groups, statistics, backups and offline support             |
+| **5. Polish**              | Visual identity, illustrations, animations, sounds and haptics    |
+| **6. Validation**          | Mobile testing, real-world playtesting and refinement             |
 
 **The first milestone is a complete game playable from beginning to end on one phone.** We should reach that before investing heavily in secondary features.
 
