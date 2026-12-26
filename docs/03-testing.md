@@ -34,6 +34,12 @@ On the build immediately before the last touch and wording changes, Terra finish
 
 On a fresh production build, six-, eight- and nine-player games finished offline with Guard wins. These exercised Optional, Visible and Memory history, keyboard role reveals, Finish and Change players. The six-player result appeared in group history. Returning to setup after a win switched guidance off. Separate checks passed for assisted double activation and automatic concealment, offline handoff recovery, conflicting tabs, damaged-save download and reset, blocked storage, guest-name collisions, preserving a renamed player's seat and clearing setup drafts.
 
+### Final touch review
+
+Sonnet played a ten-player game through four galleries to a Guards win in a fresh 390 × 740 Chromium touch session. There were no console errors, page errors or remaining defects in the tested flows. All ten handoffs, nomination and voting limits, a 5–5 tie, a corrected vote, zero votes, both card choices, reload, history, timer and the end-of-game controls passed. The reviewer found the revised prompts clear.
+
+Sliding off in any direction cancelled the hold, even after returning to the button. Small finger movements still allowed a deliberate hold. Short taps, touch cancellation, simulated focus loss before and after the hold threshold, focus loss immediately after release and a hidden page all left the card covered.
+
 ## Physical playtest still needed
 
 Run a real table with beginners and a second game with the same group. Check whether anyone sees a private choice, whether both factions have a fair chance, whether the board reads clearly from across the table and whether recording a minority vote interrupts discussion. Vary the group size before changing the rules.
