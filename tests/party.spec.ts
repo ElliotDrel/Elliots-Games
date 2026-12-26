@@ -1,0 +1,161 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
+const tap = (p: Page, name: string) => button(p, name).tap();
+const gear = "Customize roles and rules";
+
+test.beforeEach(async ({ page }) => {
+	page.on("pageerror", (error) => {
+		throw error;
+	});
+	await page.goto("/");
+	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+});
+
+async function deal(p: Page, count = 10) {
+	await tap(p, "Deal Cards");
+	const names = [];
+	for (let i = 1; i <= count; i++) {
+		await expect(p.getByRole("heading", { name: `Player ${i} of ${count}`, exact: true })).toBeVisible();
+		const next = button(p, i === count ? "Start game" : "Next Player");
+		await expect(next).toBeDisabled();
+		const hold = p.getByRole("button", { name: /Hold to reveal/ });
+		await hold.focus();
+		await p.keyboard.down("Space");
+		names.push(await p.locator(".dossier strong").textContent());
+		await expect(next).toBeDisabled();
+		await p.keyboard.up("Space");
+		await expect(p.locator(".dossier")).toHaveCount(0);
+		await next.tap();
+	}
+	return names;
+}
+
+test("offline auto deal, first elimination, assisted night, victory and rematch", async ({ page: p, context }) => {
+	await context.setOffline(true);
+	await p.reload();
+	await tap(p, "Play");
+	expect((await deal(p)).sort()).toEqual([...Array(7).fill("Civilian"), "Detective", "Mafia", "Mafia"]);
+	const voice = p.waitForResponse((r) => r.url().endsWith("narrator.mp3"));
+	await tap(p, "Start the first night");
+	expect((await voice).fromServiceWorker()).toBeTruthy();
+	await tap(p, "Pause");
+	await tap(p, "Resume");
+	await expect(p.getByRole("heading", { name: "Day 1" })).toBeVisible({ timeout: 28000 });
+	await tap(p, "Go to the vote");
+	await expect(p.getByText(/No one is out/)).toHaveCount(0);
+	await tap(p, "Someone was voted out");
+	await tap(p, "Hand them the phone");
+	await tap(p, "Keep auto-narration");
+	await tap(p, "Next");
+	await expect(p.getByText(/Agree on one victim/i)).toBeVisible();
+	await tap(p, "Next");
+	await expect(p.getByText(/Point to someone to investigate/i)).toBeVisible();
+	await tap(p, "Next");
+	await tap(p, "Wake the town");
+	await tap(p, "Go to the vote");
+	await tap(p, "Someone was voted out");
+	await tap(p, "The game is over");
+	await tap(p, "Town wins");
+	await tap(p, "Rematch");
+	await expect(p.getByText("Player 1 of 10")).toBeVisible();
+});
+
+test("house rules, balance, human narrator, every advanced role and scripted night", async ({ page: p }) => {
+	await tap(p, "Play");
+	await tap(p, gear);
+	await tap(p, "More Mafia");
+	await expect(p.getByText("Short game")).toBeVisible();
+	await tap(p, "More Mafia");
+	await expect(p.getByText(/Add 1 player or remove 1 Mafia/)).toBeVisible();
+	await tap(p, "Done");
+	await expect(button(p, "Deal Cards")).toBeDisabled();
+	await tap(p, gear);
+	await tap(p, "Restore defaults");
+	await tap(p, "Done");
+	await tap(p, "Human");
+	await p.getByRole("switch", { name: "Include narrator" }).tap();
+	for (let i = 0; i < 6; i++) await tap(p, "More players");
+	await tap(p, gear);
+	for (const role of ["Detective", "Doctor", "Doctor"]) await tap(p, `More ${role}`);
+	await p.getByText("Advanced roles", { exact: true }).tap();
+	for (const role of ["Jester", "Godfather", "Bodyguard", "Vigilante"]) await tap(p, `More ${role}`);
+	for (const name of [
+		/First-night kill/,
+		/First-night investigation/,
+		/Reveal role/,
+		/Last words/,
+		/Doctor can protect/,
+	]) {
+		for (const toggle of await p.getByRole("switch", { name }).all()) await toggle.tap();
+	}
+	await p.getByRole("combobox").selectOption("60");
+	await expect(p.getByRole("main").getByRole("alert")).toContainText("remove 1 Mafia");
+	await tap(p, "Fewer Mafia");
+	await tap(p, "Done");
+	const names = await deal(p, 16);
+	for (const name of ["Detective 2", "Doctor 2", "Jester", "Vigilante", "Bodyguard", "Godfather", "Narrator"])
+		expect(names).toContain(name);
+	await tap(p, "Take over");
+	await expect(p.getByText(/Doctor 2, open/)).toBeVisible();
+	await tap(p, "Switch to step by step");
+	await tap(p, "Next");
+	await tap(p, "Previous line");
+	await tap(p, "Switch to one-page script");
+	await tap(p, "Wake the town");
+	await tap(p, "Start timer");
+	await expect(p.getByRole("timer")).toHaveText("0:59");
+	await tap(p, "Pause timer");
+	await tap(p, "Go to the vote");
+	await tap(p, "Someone was voted out");
+	await tap(p, "The game is over");
+	await tap(p, "Jester wins");
+	await tap(p, "Change setup");
+	await expect(p.getByText("16", { exact: true }).first()).toBeVisible();
+});
+
+test("reveal stays private after blur, advance, reload and exit", async ({ page: p }) => {
+	await tap(p, "Play");
+	await tap(p, "Deal Cards");
+	const hold = p.locator(".hold");
+	await hold.hover();
+	await p.mouse.down();
+	const role = await p.locator(".dossier strong").textContent();
+	if (!role) throw new Error("Missing role");
+	await p.evaluate(() => window.dispatchEvent(new Event("blur")));
+	await expect(p.locator(".dossier")).toHaveCount(0);
+	await p.mouse.up();
+	await p.reload();
+	await tap(p, "Resume game");
+	await expect(p.locator(".dossier")).toHaveCount(0);
+	await hold.hover();
+	await p.mouse.down();
+	await expect(p.locator(".dossier strong")).toHaveText(role);
+	await p.mouse.up();
+	await tap(p, "Next Player");
+	await p.reload();
+	await tap(p, "Resume game");
+	await expect(p.getByText("Player 2 of 10")).toBeVisible();
+	await tap(p, "Home");
+	await tap(p, "Keep playing");
+	await tap(p, "Home");
+	await tap(p, "End game");
+	await expect(button(p, "Play")).toBeVisible();
+});
+
+test("help, strategy, sound and small screens", async ({ page: p }) => {
+	await p.setViewportSize({ width: 320, height: 568 });
+	for (const item of ["How to play", "Learn", "Settings"]) {
+		await tap(p, item);
+		for (const row of await p.locator("summary").all()) await row.tap();
+		for (const channel of await p.getByRole("switch").all()) {
+			await channel.tap();
+			await channel.tap();
+		}
+		await tap(p, "Back");
+	}
+	await tap(p, "Play");
+	await tap(p, gear);
+	await p.getByText("Advanced roles", { exact: true }).tap();
+	await expect.poll(() => p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
