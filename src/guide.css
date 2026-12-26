@@ -1,0 +1,164 @@
+.guide-lead {
+	margin: 0 0 24px;
+	font-family: var(--display);
+	font-size: 1.2rem;
+	line-height: 1.5;
+}
+
+.guide h3 {
+	margin: 0 0 4px;
+	font-family: var(--display);
+	font-size: 1.15rem;
+	line-height: 1.25;
+}
+
+.guide p {
+	margin: 0 0 8px;
+}
+
+.guide ul {
+	padding-left: 20px;
+}
+
+.guide li {
+	margin-bottom: 8px;
+}
+
+.guide li::marker {
+	color: var(--gold);
+}
+
+/* Walkthrough */
+
+.guide .guide-steps,
+.guide .guide-roles {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.guide-steps li {
+	display: grid;
+	grid-template-columns: 96px 1fr;
+	gap: 16px;
+	margin-bottom: 24px;
+}
+
+.guide-table {
+	width: 96px;
+	height: 96px;
+}
+
+.guide-table .felt {
+	fill: var(--panel);
+	stroke: rgb(239 197 129 / 0.35);
+}
+
+.guide-table .seat {
+	fill: var(--gold);
+}
+
+.guide-table.night .seat {
+	fill: #3a4162;
+}
+
+.guide-table .seat.red,
+.guide-table.night .seat.red {
+	fill: var(--red);
+}
+
+.guide-table .seat.phone {
+	fill: var(--ink);
+}
+
+.guide-table .phone {
+	fill: var(--bg);
+}
+
+.guide-table .seat.out,
+.guide-table.night .seat.out {
+	fill: none;
+	stroke: var(--muted);
+}
+
+.guide-table .cross {
+	stroke: var(--muted);
+	stroke-width: 1.5;
+}
+
+.guide-table line {
+	stroke: var(--red);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.guide-table .moon {
+	fill: var(--ink);
+}
+
+/* Reference */
+
+.guide dt {
+	font-weight: 700;
+	color: var(--gold);
+}
+
+.guide dd {
+	margin: 0 0 12px;
+}
+
+.guide-roles li {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	margin-bottom: 16px;
+}
+
+.guide-roles img {
+	flex: none;
+	width: 64px;
+	height: 80px;
+	border: 1px solid rgb(239 197 129 / 0.4);
+	border-radius: 6px;
+	object-fit: cover;
+	object-position: center 30%;
+}
+
+.guide-roles span {
+	margin-left: 6px;
+	font-family: "DM Sans", "DM Sans Variable", system-ui, sans-serif;
+	font-size: 0.85rem;
+	font-weight: 400;
+	color: var(--muted);
+}
+
+.guide-roles span.mafia {
+	color: var(--red);
+}
+
+.guide details h3 {
+	margin-top: 16px;
+	color: var(--gold);
+}
+
+.guide-mix {
+	width: 100%;
+	margin-bottom: 12px;
+	border-collapse: collapse;
+	text-align: left;
+}
+
+.guide-mix th,
+.guide-mix td {
+	padding: 8px 8px 8px 0;
+	border-bottom: 1px solid rgb(239 197 129 / 0.25);
+	vertical-align: top;
+}
+
+.guide-mix thead th {
+	color: var(--gold);
+}
+
+.guide-mix tbody th {
+	white-space: nowrap;
+}
