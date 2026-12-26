@@ -343,9 +343,11 @@ function Standings({ games }: { games: Result[] }) {
 							].map(([column, w, n]) => (
 								<td key={column}>
 									{rate(w, n)}
-									<small>
-										{w} of {n}
-									</small>
+									{n > 0 && (
+										<small>
+											{w} of {n}
+										</small>
+									)}
 								</td>
 							))}
 						</tr>

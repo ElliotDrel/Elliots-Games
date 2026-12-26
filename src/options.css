@@ -132,8 +132,36 @@
 	color: var(--red);
 }
 
-.options-status:empty {
-	position: absolute;
+.options-install summary {
+	min-height: 48px;
+	padding-block: 0.6rem;
+	border-bottom: 1px solid var(--line);
+	font-family: var(--display);
+	font-size: 1.35rem;
+	cursor: pointer;
+}
+
+.options-install > div {
+	margin-top: 0.75rem;
+}
+
+.options .options-status {
+	position: fixed;
+	right: 1rem;
+	bottom: max(1rem, env(safe-area-inset-bottom));
+	left: 1rem;
+	z-index: 10;
+	max-width: 488px;
+	margin-inline: auto;
+	padding: 0.75rem 1rem;
+	border: 2px solid var(--gold);
+	background: var(--ink);
+	color: var(--paper);
+	pointer-events: none;
+}
+
+.options .options-status:empty {
+	opacity: 0;
 }
 
 .options-dialog {

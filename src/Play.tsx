@@ -2,8 +2,9 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Emblem } from "./Art";
+import { feedback } from "./device";
 import { advanceSave, crew, crewSize, type Move, newGame, picked, score, thiefCount, winner } from "./engine";
-import type { Game, PageProps, Round } from "./types";
+import type { Game, PageProps, Round, Settings } from "./types";
 import "./table.css";
 
 const galleries = ["Amber Hall", "Jade Room", "Star Atlas", "Glass Garden", "Crown Vault"];
@@ -422,30 +423,60 @@ function Vote({ game, move }: StepProps) {
 	);
 }
 
-function Clock({ minutes }: { minutes: number }) {
-	const [left, setLeft] = useState(Math.round(minutes * 60));
-	const [end, setEnd] = useState<number | null>(null);
+// Outlives Play, so a visit to rules or settings in the same tab keeps the discussion timer.
+let savedClock = { id: "", left: 0, end: null as number | null };
+
+const secondsUntil = (end: number) => Math.max(0, Math.ceil((end - Date.now()) / 1000));
+
+function Clock({ id, minutes, settings }: { id: string; minutes: number; settings: Settings }) {
+	const total = Math.round(minutes * 60);
+	const [clock, setClock] = useState(() => {
+		if (savedClock.id !== id) savedClock = { id, left: total, end: null };
+		const { left, end } = savedClock;
+		return { left: end === null ? left : secondsUntil(end), end };
+	});
+	const { left, end } = clock;
 	const running = end !== null;
+	const set = (next: typeof clock) => {
+		savedClock = { id, ...next };
+		setClock(next);
+	};
+
 	useEffect(() => {
 		if (end === null) return;
-		const tick = window.setInterval(() => {
-			const next = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-			setLeft(next);
-			if (!next) setEnd(null);
-		}, 250);
-		return () => window.clearInterval(tick);
-	}, [end]);
+		const tick = () => {
+			const next = secondsUntil(end);
+			savedClock = { id, left: next, end: next ? end : null };
+			setClock({ left: next, end: savedClock.end });
+			if (next) return;
+			window.clearInterval(interval);
+			feedback(settings, "result");
+		};
+		const interval = window.setInterval(tick, 250);
+		return () => window.clearInterval(interval);
+	}, [id, end, settings]);
+
+	const toggleRunning = () => {
+		if (running) return set({ left: secondsUntil(end), end: null });
+		// A sound started by this tap lets the browser play the expiry sound later.
+		feedback(settings, "lead");
+		const from = left || total;
+		set({ left: from, end: Date.now() + from * 1000 });
+	};
+	const action = running ? "Pause" : !left ? "Restart" : left < total ? "Resume" : "Start";
+
 	return (
-		<div className="ns-clock">
-			<span role="timer">
-				{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Time to decide"}
+		<fieldset className="ns-clock" aria-label="Discussion timer">
+			<span>
+				<small>Discussion timer</small>
+				<strong role="timer">
+					{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Time to decide"}
+				</strong>
 			</span>
-			{left > 0 && (
-				<button type="button" className="quiet" onClick={() => setEnd(running ? null : Date.now() + left * 1000)}>
-					{running ? "Pause timer" : "Start timer"}
-				</button>
-			)}
-		</div>
+			<button type="button" className="quiet" onClick={toggleRunning}>
+				{action} timer
+			</button>
+		</fieldset>
 	);
 }
 
@@ -654,6 +685,7 @@ export default function Play({ save, update, go }: PageProps) {
 		);
 	}
 
+	const clockId = `${started}-${rounds.length}-${save.settings.timer}`;
 	const discussing = phase === "lead" || phase === "swap" || phase === "vote";
 	const historyShown = game.history === "visible" || (game.history === "optional" && historyOpen);
 
@@ -661,7 +693,7 @@ export default function Play({ save, update, go }: PageProps) {
 		<div className="ns-table stack">
 			<Floorplan game={game} />
 			{discussing && save.settings.timer > 0 && (
-				<Clock key={`${started}-${rounds.length}`} minutes={save.settings.timer} />
+				<Clock key={clockId} id={clockId} minutes={save.settings.timer} settings={save.settings} />
 			)}
 			<Fresh key={screen}>
 				<Table game={game} move={move} />

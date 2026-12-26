@@ -7,38 +7,47 @@ import "./groups.css";
 
 export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-type Draft = { table: string[]; instructions: boolean | null };
+// Guests are tonight only: listed until removed, never added to the roster.
+type Draft = { table: string[]; guests: string[]; instructions: boolean | null };
 // Survives a detour to groups, rules or settings. Roster names removed or renamed meanwhile leave the table.
 const drafts = new Map<string, Draft & { roster: string[] }>();
 export const clearDrafts = () => drafts.clear();
 
+const has = (names: string[], name: string) => names.some((n) => sameName(n, name));
+
 function restore(group: Group): Draft {
 	const draft = drafts.get(group.id);
-	if (!draft) return { table: [], instructions: null };
-	const has = (names: string[], name: string) => names.some((n) => sameName(n, name));
-	return { ...draft, table: draft.table.filter((n) => has(group.players, n) || !has(draft.roster, n)) };
+	if (!draft) return { table: [], guests: [], instructions: null };
+	return {
+		instructions: draft.instructions,
+		table: draft.table.filter((n) => has(group.players, n) || !has(draft.roster, n)),
+		guests: draft.guests.filter((n) => !has(group.players, n)),
+	};
 }
 
 export default function Setup({ save, update, go }: PageProps) {
 	const group = save.groups.find((g) => g.id === save.current) ?? save.groups[0];
-	const [{ table, instructions }, setDraft] = useState(() => restore(group));
+	const [{ table, guests, instructions }, setDraft] = useState(() => restore(group));
 	const [picked, setPicked] = useState<number | null>(null);
 	const [name, setName] = useState("");
 	const [error, setError] = useState("");
+	const [notice, setNotice] = useState("");
 	const input = useRef<HTMLInputElement>(null);
 
 	const count = table.length;
 	const full = count >= 10;
 	const ready = count >= 5 && count <= 10;
 	const guided = instructions ?? group.games.length === 0;
-	const guests = table.filter((n) => !group.players.some((p) => sameName(p, n)));
 	const everyone = [...group.players, ...guests];
 	const seatOf = (player: string) => table.findIndex((n) => sameName(n, player));
 
 	function change(next: Partial<Draft>, roster = group.players) {
-		const draft = { table, instructions, ...next };
+		const draft = { table, guests, instructions, ...next };
+		const seated = draft.table.filter((n) => !has(roster, n) && !has(draft.guests, n));
+		draft.guests = [...draft.guests, ...seated];
 		drafts.set(group.id, { ...draft, roster });
 		setDraft(draft);
+		setNotice("");
 	}
 
 	const setTable = (next: string[]) => change({ table: next });
@@ -60,7 +69,8 @@ export default function Setup({ save, update, go }: PageProps) {
 			const players = [...group.players, player];
 			update({ groups: save.groups.map((g) => (g.id === group.id ? { ...g, players } : g)) });
 			change({ table: next }, players);
-		} else setTable(next);
+		} else change({ table: next, guests: [...guests, player] });
+		if (permanent && full) setNotice(`${player} is saved to the group but not seated. The table is full.`);
 		setName("");
 		setError("");
 		// Keep the keyboard up for the next person clockwise.
@@ -73,7 +83,7 @@ export default function Setup({ save, update, go }: PageProps) {
 	}
 
 	function start() {
-		drafts.set(group.id, { table, instructions: null, roster: group.players });
+		drafts.set(group.id, { table, guests, instructions: null, roster: group.players });
 		update({
 			groups: save.groups.map((g) => (g.id === group.id ? { ...g, seats: table } : g)),
 			game: newGame(table, guided, save.settings.history),
@@ -96,6 +106,7 @@ export default function Setup({ save, update, go }: PageProps) {
 						setDraft(restore(next));
 						setPicked(null);
 						setError("");
+						setNotice("");
 					}}
 				>
 					{save.groups.map((g) => (
@@ -132,7 +143,8 @@ export default function Setup({ save, update, go }: PageProps) {
 				<div className="ns-names">
 					{everyone.map((player) => {
 						const seat = seatOf(player);
-						return (
+						const guest = guests.includes(player);
+						const chip = (
 							<button
 								type="button"
 								key={player}
@@ -142,8 +154,28 @@ export default function Setup({ save, update, go }: PageProps) {
 							>
 								<span className="ns-num">{seat >= 0 ? seat + 1 : "+"}</span>
 								<span>{player}</span>
-								{guests.includes(player) && <small>guest</small>}
+								{guest && <small>guest</small>}
 							</button>
+						);
+						if (!guest) return chip;
+						return (
+							<span key={player} className="ns-guest">
+								{chip}
+								<button
+									type="button"
+									className="quiet"
+									aria-label={`Remove guest ${player}`}
+									onClick={() => {
+										setPicked(null);
+										change({
+											table: table.filter((n) => n !== player),
+											guests: guests.filter((n) => n !== player),
+										});
+									}}
+								>
+									✕
+								</button>
+							</span>
 						);
 					})}
 				</div>
@@ -171,6 +203,7 @@ export default function Setup({ save, update, go }: PageProps) {
 					Add as guest
 				</button>
 			</form>
+			{notice && <p role="status">{notice}</p>}
 			{error && (
 				<p role="alert" className="ns-error">
 					{error}

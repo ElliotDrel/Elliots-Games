@@ -313,3 +313,18 @@
 	margin-top: 8px;
 	font-weight: 700;
 }
+
+.ns-guest {
+	display: flex;
+	max-width: 100%;
+}
+
+.ns-crew .ns-guest .quiet {
+	flex: none;
+	min-width: 44px;
+	padding: 0;
+}
+
+.ns-crew .ns-guest small {
+	flex: none;
+}

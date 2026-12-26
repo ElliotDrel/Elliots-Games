@@ -1,4 +1,4 @@
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 import { crewSize, score, thiefCount, winner } from "./engine";
 import { fresh, parseSave } from "./storage";
 import type { Game, HistoryMode, PageProps, Settings as Preferences, Save } from "./types";
@@ -162,6 +162,12 @@ function openDialog(dialog: HTMLDialogElement | null) {
 export function Settings({ save, update }: PageProps) {
 	const [pending, setPending] = useState<Pending | null>(null);
 	const [status, setStatus] = useState("");
+	// Feedback is a toast so it shows wherever the page is scrolled.
+	useEffect(() => {
+		if (!status) return;
+		const timeout = setTimeout(() => setStatus(""), 8000);
+		return () => clearTimeout(timeout);
+	}, [status]);
 	const settings = save.settings;
 	const set = (patch: Partial<Preferences>) => update({ settings: { ...settings, ...patch } });
 	const activeWarning = save.game && save.game.phase !== "over" ? " The game in progress will be lost." : "";
@@ -257,26 +263,28 @@ export function Settings({ save, update }: PageProps) {
 				))}
 			</fieldset>
 
-			<section className="stack">
-				<h2>Install and play offline</h2>
-				<p>
-					<strong>iPhone or iPad:</strong> in Safari, tap Share, then Add to Home Screen.
-				</p>
-				<p>
-					<strong>Android:</strong> in Chrome, open the menu, then tap Install app or Add to Home screen.
-				</p>
-				<p>
-					Before game night, open the installed app once while online. Then try it in airplane mode. The installed app
-					may not share data with your browser, so check your groups and import a backup if they&apos;re missing.
-				</p>
-			</section>
+			<details className="options-install">
+				<summary>Install and play offline</summary>
+				<div className="stack">
+					<p>
+						<strong>iPhone or iPad:</strong> in Safari, tap Share, then Add to Home Screen.
+					</p>
+					<p>
+						<strong>Android:</strong> in Chrome, open the menu, then tap Install app or Add to Home screen.
+					</p>
+					<p>
+						Before game night, open the installed app once while online. Then try it in airplane mode. The installed app
+						may not share data with your browser, so check your groups and import a backup if they&apos;re missing.
+					</p>
+				</div>
+			</details>
 
 			<section className="stack">
 				<h2>Your data</h2>
 				<p>Everything is saved on this device.</p>
 				<p className="options-warning">
 					<strong>Backups are not private.</strong> The file is readable text with player names, records and the current
-					game, including hidden roles. Don&apos;t open or share it at the table.
+					game, including hidden roles, so it reveals who the thieves are. Don&apos;t open or share it at the table.
 				</p>
 				<button type="button" className="secondary" onClick={exportBackup}>
 					Export backup

@@ -171,8 +171,18 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
+	gap: 12px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
 
 	& span {
+		display: flex;
+		flex-direction: column;
+	}
+
+	& strong {
 		font: 1.5rem var(--display);
 		font-variant-numeric: tabular-nums;
 	}
