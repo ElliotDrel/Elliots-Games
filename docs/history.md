@@ -26,3 +26,10 @@ Claude frontend-design direction. A midnight theatre poster replaces a generic d
     rules learn sound     [Next player]         repeat pause
 
 A single centered column keeps the handoff predictable. Controls take precedence over art during setup and play. Local state owns deck order and current progress. Face visibility is ephemeral. A generated service worker precaches the production shell, fonts, art and voice. Rules and scripts stay separate from presentation.
+
+## Implementation and local review
+
+- Astra built the game rules, audio, browser storage, offline support and automated checks. Claude handled the screens, original SVG portraits, cover and help. The recorded prompts use a local Windows voice with numbered calls through 50. The player control supports 5–50 cards, subject to the balance floor.
+- Sonnet and Terra played Auto and Human routes. Early checks caught overflow on compact screens, confusing narrator instructions, a timer reset, a pause lost on navigation and a double-tap that could skip the handoff. The game now saves the setup and pause state, protects the first handoff tap, accepts a typed head count and allows correcting the winner.
+- Opus flagged four release issues. The short-screen layout now reserves space for the next-player button. Returning from a vote preserves time without replaying dawn. Repeat waits for audio to resume. A hidden last Mafia must announce the Town win.
+- The local production checks cover 4,784 deck scenarios, both first-night actions, voice recovery, hidden cards after touch cancellation, tab blur and reload, a 16-card advanced game and an offline default game through rematch. The production cache includes all portraits and spoken prompts. These are browser and simulation checks. They do not establish audibility in a crowded room, real-device behavior or competitive balance.
