@@ -15,7 +15,16 @@ type Info = { title: string; art?: Role; lines: string[] };
 
 function roleInfo(role: Role): Info {
 	const { team, goal, ability } = roles[role];
-	return { title: role, art: role, lines: [`Team: ${team}`, `Goal: ${goal}`, ability] };
+	const more =
+		role === "Godfather"
+			? ["Counts toward the Mafia total. To replace a regular Mafia instead of adding one, lower Mafia by one."]
+			: role === "Narrator"
+				? [
+						"With a human narrator, Include narrator picks one of your players at random. Leave it off if an outside volunteer narrates.",
+						"A randomly picked narrator takes one of the player seats, so one fewer person plays.",
+					]
+				: [];
+	return { title: role, art: role, lines: [`Team: ${team}`, `Goal: ${goal}`, ability, ...more] };
 }
 
 function InfoButton({ about, onClick }: { about: string; onClick: () => void }) {
@@ -117,9 +126,18 @@ export default function Setup({
 }) {
 	const [custom, setCustom] = useState(false);
 	const [info, setInfo] = useState<Info | null>(null);
+	// Text of the player count while it is being typed, otherwise null.
+	const [draft, setDraft] = useState<string | null>(null);
 	const { players, auto, narrator, counts } = config;
 	const { rounds, error } = balance(config);
 	const change = (changes: Parameters<typeof update>[1]) => onChange(update(config, changes));
+	const outsideHelps = !!error && narrator && !balance(update(config, { narrator: false })).error;
+
+	// A blank entry keeps the old count; update() clamps anything out of range.
+	const commit = () => {
+		if (draft) change({ players: Number(draft) });
+		setDraft(null);
+	};
 
 	const show = (next: boolean) => {
 		setCustom(next);
@@ -153,6 +171,7 @@ export default function Setup({
 	const status = error ? (
 		<p className="problem" role="alert">
 			{error}
+			{outsideHelps && " Or turn off Include narrator and use an outside volunteer."}
 		</p>
 	) : (
 		<p className="rounds">
@@ -285,7 +304,31 @@ export default function Setup({
 
 					<section className="marquee">
 						<h1>
-							<span>{players}</span> players
+							<span>
+								{draft === null ? (
+									<button
+										type="button"
+										aria-label={`${players} players, type a number`}
+										onClick={() => setDraft(String(players))}
+									>
+										{players}
+									</button>
+								) : (
+									<input
+										autoFocus
+										type="text"
+										inputMode="numeric"
+										enterKeyHint="done"
+										aria-label="Player count"
+										value={draft}
+										onFocus={(e) => e.target.select()}
+										onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 2))}
+										onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+										onBlur={commit}
+									/>
+								)}
+							</span>{" "}
+							players
 						</h1>
 						<Stepper
 							label="players"

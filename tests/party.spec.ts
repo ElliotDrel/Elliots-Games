@@ -40,6 +40,10 @@ test("offline auto deal, first elimination, assisted night, victory and rematch"
 	await tap(p, "Start the first night");
 	expect((await voice).fromServiceWorker()).toBeTruthy();
 	await tap(p, "Pause");
+	await tap(p, "Sound");
+	await tap(p, "Back");
+	await tap(p, "Quit");
+	await tap(p, "Keep playing");
 	await tap(p, "Resume");
 	await expect(p.getByRole("heading", { name: "Day 1" })).toBeVisible({ timeout: 28000 });
 	await tap(p, "Go to the vote");
@@ -96,7 +100,7 @@ test("house rules, balance, human narrator, every advanced role and scripted nig
 	const names = await deal(p, 16);
 	for (const name of ["Detective 2", "Doctor 2", "Jester", "Vigilante", "Bodyguard", "Godfather", "Narrator"])
 		expect(names).toContain(name);
-	await tap(p, "Take over");
+	await tap(p, "Take the phone");
 	await expect(p.getByText(/Doctor 2, open/)).toBeVisible();
 	await tap(p, "Switch to step by step");
 	await tap(p, "Next");
@@ -106,18 +110,36 @@ test("house rules, balance, human narrator, every advanced role and scripted nig
 	await tap(p, "Start timer");
 	await expect(p.getByRole("timer")).toHaveText("0:59");
 	await tap(p, "Pause timer");
+	const remaining = await p.getByRole("timer").textContent();
+	await tap(p, "Go to the vote");
+	await tap(p, "Back to discussion");
+	expect(await p.getByRole("timer").textContent()).toEqual(remaining);
 	await tap(p, "Go to the vote");
 	await tap(p, "Someone was voted out");
 	await tap(p, "The game is over");
 	await tap(p, "Jester wins");
+	await tap(p, "Change winner");
+	await tap(p, "Mafia wins");
 	await tap(p, "Change setup");
-	await expect(p.getByText("16", { exact: true }).first()).toBeVisible();
+	await expect(button(p, "16 players, type a number")).toBeVisible();
 });
 
 test("reveal stays private after blur, advance, reload and exit", async ({ page: p }) => {
+	await p.setViewportSize({ width: 375, height: 553 });
 	await tap(p, "Play");
 	await tap(p, "Deal Cards");
+	await expect(button(p, "Next Player")).toBeInViewport({ ratio: 1 });
 	const hold = p.locator(".hold");
+	const grip = await hold.boundingBox();
+	if (!grip) throw new Error("Missing hold area");
+	const touch = await p.context().newCDPSession(p);
+	await touch.send("Input.dispatchTouchEvent", {
+		type: "touchStart",
+		touchPoints: [{ x: grip.x + grip.width / 2, y: grip.y + grip.height - 20 }],
+	});
+	await expect(p.locator(".dossier")).toBeVisible();
+	await touch.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+	await expect(p.locator(".dossier")).toHaveCount(0);
 	await hold.hover();
 	await p.mouse.down();
 	const role = await p.locator(".dossier strong").textContent();

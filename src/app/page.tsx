@@ -10,7 +10,7 @@ import Setup from "../Setup";
 
 type Screen = "home" | "setup" | "game" | "how" | "learn" | "sound" | "settings" | "exit";
 type Session = { config: Config; deck: Role[]; index: number; progress: string };
-type Save = { session: Session | null; audio: AudioSettings };
+type Save = { session: Session | null; audio: AudioSettings; setup?: Config };
 const key = "mafia-v1";
 const initial: Save = { session: null, audio: { voice: 90, ambience: 35, effects: 60 } };
 
@@ -36,7 +36,11 @@ export default function Page() {
 	const { audio, session } = saved ?? initial;
 	useEffect(() => {
 		// Read after hydration, before enabling session writes.
-		const id = requestAnimationFrame(() => save(read()));
+		const id = requestAnimationFrame(() => {
+			const snapshot = read();
+			if (snapshot.setup?.counts) configure(snapshot.setup);
+			save(snapshot);
+		});
 		if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
 			void navigator.serviceWorker.register("/sw.js").catch(() => {});
 		return () => cancelAnimationFrame(id);
@@ -44,14 +48,18 @@ export default function Page() {
 	useEffect(() => {
 		if (!saved) return;
 		try {
-			localStorage.setItem(key, JSON.stringify(saved));
+			const finished = saved.session?.progress.startsWith("win:");
+			localStorage.setItem(
+				key,
+				JSON.stringify({ audio: saved.audio, setup: config, session: finished ? null : saved.session }),
+			);
 		} catch {
 			/* Keep playing in memory. */
 		}
-	}, [saved]);
+	}, [saved, config]);
 
 	const phase = session?.progress.split(":")[0];
-	const view = screen === "game" ? phase : screen;
+	const view = screen === "game" ? (session?.deck.length ? session.index : phase) : screen;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset scroll only on a new view
 	useEffect(() => {
 		window.scrollTo(0, 0);

@@ -23,7 +23,7 @@ For the production game with offline support, use `pnpm build` and then `pnpm st
 
 ## Storage and sound
 
-No account, names or remote game service. This browser stores sound levels and the active game, including the shuffled cards while dealing. Anyone with access to the browser's developer tools can inspect that save. The game discards the deck after the last reveal and clears progress when you end and leave. The app cache includes illustrations, fonts and voice cues. Wait for the initial load to complete before going offline.
+No account, names or remote game service. This browser stores the setup, sound levels and active game, including the shuffled cards while dealing. Anyone with access to the browser's developer tools can inspect that save. The game discards the deck after the last reveal and clears progress on victory or confirmed exit. The app cache includes illustrations, fonts and voice cues. Wait for the initial load to complete before going offline.
 
 The included narrator was synthesized locally using Windows Speech. The [render recipe](scripts/render-voice.ps1) needs Windows PowerShell, Microsoft David Desktop and FFmpeg. It prints start offsets and durations. If rerendering, update the millisecond boundaries in [audio.ts](src/audio.ts) to match. Night wind and game effects use Web Audio.
 

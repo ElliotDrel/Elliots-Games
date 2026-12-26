@@ -92,6 +92,21 @@ html:has(.setup) {
 	font-variant-numeric: tabular-nums;
 }
 
+.setup .marquee h1 :is(button, input) {
+	display: block;
+	box-sizing: border-box;
+	width: 2.4ch;
+	height: 0.9em;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-variant-numeric: inherit;
+	text-align: left;
+	cursor: text;
+}
+
 .setup .stepper {
 	display: inline-flex;
 	align-items: center;

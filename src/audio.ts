@@ -30,8 +30,23 @@ let recording: Promise<AudioBuffer | null> | undefined;
 
 export function unlockAudio() {
 	if (!window.AudioContext) return;
-	context ??= new AudioContext();
+	if (!context) {
+		try {
+			if ("audioSession" in navigator) {
+				(navigator.audioSession as { type: string }).type = "playback";
+			}
+		} catch {
+			// Playback mode is optional on mobile browsers.
+		}
+		context = new AudioContext();
+	}
 	if (context.state !== "running") void context.resume().catch(() => {});
+}
+
+async function ready(ctx: AudioContext) {
+	if (ctx.state === "running") return;
+	// A suspended tab can leave resume pending until the next gesture.
+	await Promise.race([ctx.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 1200))]);
 }
 
 function output(ctx: AudioContext, level: number) {
@@ -66,7 +81,7 @@ export function playCue(cue: Cue, volume: number, done?: () => void) {
 				recording = undefined;
 				return null;
 			});
-		void recording.then((buffer) => {
+		void Promise.all([recording, ready(ctx)]).then(([buffer]) => {
 			if (stopped) return;
 			if (!buffer || ctx.state !== "running") return silent();
 			const gain = output(ctx, volume / 100);

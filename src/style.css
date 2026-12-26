@@ -214,16 +214,28 @@ select {
 	margin-top: 16px;
 }
 
-/* Dealing */
+/* Dealing: one screen, no scrolling. The art takes whatever height is left. */
+
+main:has(> .deal) {
+	display: flex;
+	flex-direction: column;
+	height: 100dvh;
+}
 
 .deal {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
 	text-align: center;
 }
 
 .hold {
-	display: block;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
 	width: 100%;
-	margin-top: 12px;
+	margin-top: 8px;
 	padding: 0;
 	border: 0;
 	background: none;
@@ -240,9 +252,12 @@ select {
 
 .card {
 	display: flex;
+	flex: 1;
 	flex-direction: column;
 	width: min(100%, 360px);
-	height: clamp(360px, 58svh, 540px);
+	height: auto;
+	min-height: min-content;
+	max-height: 600px;
 	margin: 0 auto;
 	overflow: hidden;
 	border: 1px solid var(--gold);
@@ -251,9 +266,16 @@ select {
 	box-shadow: 0 18px 40px rgb(0 0 0 / 0.5);
 }
 
-.card-back {
+/* Zero basis: artwork never dictates the card's height. */
+.card-back,
+.face img {
+	flex: 1 1 0;
 	width: 100%;
-	height: 100%;
+	height: 0;
+	min-height: 0;
+}
+
+.card-back {
 	color: var(--gold);
 }
 
@@ -262,9 +284,6 @@ select {
 }
 
 .face img {
-	flex: 1;
-	width: 100%;
-	min-height: 0;
 	object-fit: cover;
 	object-position: center 30%;
 }
@@ -321,6 +340,30 @@ select {
 	font-size: 0.9rem;
 }
 
+/* Short phones: tighten the chrome so the art keeps its face. */
+
+@media (max-height: 600px) {
+	main:has(> .deal) {
+		padding-block: 12px;
+	}
+
+	.face img {
+		object-position: center 36%;
+	}
+
+	.dossier {
+		padding-bottom: 10px;
+	}
+
+	.dossier strong {
+		font-size: 1.6rem;
+	}
+
+	.grip {
+		min-height: 48px;
+	}
+}
+
 /* End game dialog */
 
 .confirm {
@@ -364,6 +407,10 @@ select {
 		outline: 1px solid rgb(239 197 129 / 0.35);
 		outline-offset: 7px;
 		box-shadow: 0 30px 90px rgb(0 0 0 / 0.7);
+	}
+
+	main:has(> .deal) {
+		height: calc(100dvh - 48px);
 	}
 }
 

@@ -84,33 +84,35 @@ export function How() {
 
 			<ol className="guide-steps">
 				<Step title="Take your secret role" art={<Table seats={{ 0: "phone" }} label="One player holds the phone" />}>
-					<p>Pass the phone around. Hold to see your card, let go to hide it, then pass it on.</p>
+					<p>
+						Pass the phone around. Hold to see your card and let go to hide it. Tap Next Player, then pass the phone.
+					</p>
 				</Step>
 				<Step
 					title="The first night"
 					art={<Table night seats={{ 2: "red", 5: "red" }} label="Two Mafia are awake at night" />}
 				>
 					<p>
-						Put the phone in the middle with the volume up. Close your eyes and follow the voice. The Mafia only find
-						each other. Nobody is attacked.
+						In Auto, put the phone in the middle with the volume up and follow its voice. A Human narrator runs the game
+						from the start. The Mafia find each other. Nobody is attacked unless first-night kill is on.
 					</p>
 				</Step>
 				<Step title="Talk it out" art={<Table label="Everyone is awake around the table" />}>
 					<p>Open your eyes and discuss. Accuse, defend, bluff. Never show your card.</p>
 				</Step>
 				<Step title="Point to vote" art={<Table point={2} label="Everyone points at one player" />}>
-					<p>Count to three, then everyone points at once. Most fingers is voted out.</p>
+					<p>Count to three, then everyone points at once. The player with the most fingers is voted out.</p>
 					<p>
 						On a tie, we suggest a runoff: the tied players each speak once more, then everyone votes between them only.
 					</p>
 				</Step>
 				<Step
-					title="First out runs the game"
+					title="In Auto, first out hosts"
 					art={<Table seats={{ 2: "phone" }} label="The eliminated player takes the phone" />}
 				>
 					<p>
-						The first vote must eliminate someone. That player takes the phone and narrates the rest of the game,
-						without giving anything away.
+						In Auto, the first vote must eliminate someone. That player narrates the rest of the game without giving
+						hints.
 					</p>
 					<p>They can read a one-page script aloud, or keep the phone’s voice and tap Next.</p>
 				</Step>
@@ -118,7 +120,8 @@ export function How() {
 					title="Night and day repeat"
 					art={<Table night seats={{ 2: "out", 4: "red" }} label="The game continues with one player out" />}
 				>
-					<p>Now the night attacks begin. Announce the results at dawn, discuss and vote until a side wins.</p>
+					<p>Night attacks happen from now on. Announce the results at dawn, discuss and vote until a side wins.</p>
+					<p>If roles stay hidden, anyone out privately tells the narrator their role.</p>
 				</Step>
 			</ol>
 
@@ -126,9 +129,9 @@ export function How() {
 			<p>Roles wake one at a time, in this order, then close their eyes. Only roles in your game are called.</p>
 			<dl className="guide-night">
 				<dt>Mafia</dt>
-				<dd>Agree on one victim and point. The Godfather raises a thumb so the narrator knows who they are.</dd>
+				<dd>Agree on one victim and point. The Godfather also raises a thumb.</dd>
 				<dt>Detective</dt>
-				<dd>Points at one player. Thumbs up means Mafia, thumbs down means not.</dd>
+				<dd>Points at one player. The narrator gives a thumbs up for Mafia or a thumbs down if not.</dd>
 				<dt>Doctor</dt>
 				<dd>Points at one player to protect from every attack tonight.</dd>
 				<dt>Bodyguard</dt>
@@ -177,7 +180,7 @@ export function How() {
 			</Section>
 			<Section title="Advanced interactions">
 				<ul>
-					<li>The Godfather gets a thumbs down from the Detective. So does the Jester.</li>
+					<li>The narrator gives the Detective a thumbs down for the Godfather and the Jester.</li>
 					<li>Doctor protection applies first, and blocks Mafia and Vigilante attacks alike.</li>
 					<li>
 						The Bodyguard takes one unblocked attack in their target’s place. If both the Mafia and the Vigilante hit
@@ -190,7 +193,8 @@ export function How() {
 			</Section>
 			<Section title="Playing with a narrator from the start">
 				<ul>
-					<li>Turn on the narrator in setup. They run every night and don’t vote.</li>
+					<li>Choose Human in setup. The narrator runs the game from the start and doesn’t vote.</li>
+					<li>Turn on Include narrator if they are one of your players.</li>
 					<li>You can also turn on a first-night kill or a first-night investigation.</li>
 					<li>The narrator reads the script aloud or uses the phone’s voice.</li>
 				</ul>
@@ -219,7 +223,7 @@ export function Learn() {
 				<ul>
 					<li>Remember who pointed at whom. Votes are the hardest evidence on the table.</li>
 					<li>Watch for late voters who join whichever side is already winning.</li>
-					<li>Ask for specifics: “Who would you vote for, and why?”</li>
+					<li>Ask for specifics, like “Who would you vote for, and why?”</li>
 					<li>Notice stories that change, and pairs who never accuse each other.</li>
 					<li>After a night kill, ask who benefits from that player being gone.</li>
 				</ul>
@@ -240,7 +244,7 @@ export function Learn() {
 				</ul>
 			</Section>
 
-			<Section title="Recommended role mixes">
+			<Section title="Optional role mixes">
 				<p>Good starting points. Everyone not listed is a Civilian.</p>
 				<table className="guide-mix">
 					<thead>
@@ -272,13 +276,19 @@ export function Learn() {
 							<td>Detective, Doctor, then Jester</td>
 						</tr>
 						<tr>
-							<th scope="row">13–16</th>
-							<td>4–5</td>
+							<th scope="row">13–14</th>
+							<td>4</td>
+							<td>Detective, Doctor, Vigilante or Bodyguard</td>
+						</tr>
+						<tr>
+							<th scope="row">15–16</th>
+							<td>5</td>
 							<td>Detective, Doctor, Vigilante or Bodyguard</td>
 						</tr>
 					</tbody>
 				</table>
-				<p>A Godfather replaces one Mafia, it isn’t an extra. Add one new role at a time with a new group.</p>
+				<p>Adding a Godfather adds to the Mafia team. To replace one Mafia, also lower Mafia by one.</p>
+				<p>Add one new role at a time with a new group.</p>
 			</Section>
 
 			<Section title="Hosting a great game">
@@ -296,22 +306,22 @@ export function Learn() {
 				<p>Agree on these before dealing.</p>
 				<ul>
 					<li>
-						<b>Secret exits:</b> don’t reveal roles when players are out. Much harder for the Town.
+						<b>Secret exits</b> keep roles hidden when players are out. Much harder for the Town.
 					</li>
 					<li>
-						<b>No last words:</b> faster, with fewer final accusations.
+						<b>No last words</b> is faster, with fewer final accusations.
 					</li>
 					<li>
-						<b>Stricter or looser Doctor:</b> ban self-protection, or allow repeat targets.
+						<b>Stricter or looser Doctor</b> bans self-protection or allows repeat targets.
 					</li>
 					<li>
-						<b>Mercy vote:</b> after the first day, the table may choose to eliminate nobody.
+						<b>Mercy vote</b> lets the table eliminate nobody. In Auto, not on the first vote.
 					</li>
 					<li>
-						<b>Sudden runoff:</b> a second tie means nobody goes. The first vote must still remove someone.
+						<b>Sudden runoff</b> means nobody goes on a second tie. In Auto, the first vote must still remove someone.
 					</li>
 					<li>
-						<b>Defence speeches:</b> the top two suspects get 30 seconds each before the final point.
+						<b>Defence speeches</b> give the top two suspects 30 seconds each before the final point.
 					</li>
 				</ul>
 			</Section>
