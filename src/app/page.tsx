@@ -17,7 +17,7 @@ const PAGES: Record<Exclude<Screen, "home">, (props: PageProps) => React.ReactNo
 };
 
 export default function Page() {
-	const { save, update, go, back, screen, offline, issue, recover } = useSession();
+	const { save, update, go, back, screen, offline, issue, recover, startFresh } = useSession();
 
 	if (issue === "conflict")
 		return (
@@ -36,10 +36,20 @@ export default function Page() {
 				<h1>Your save is damaged</h1>
 				<p>
 					The data stored on this device is corrupt or unreadable, so it can&apos;t be loaded. Download the original to
-					keep a copy, then start fresh.
+					keep a copy, check that the file saved, then start fresh.
 				</p>
 				<button type="button" className="primary" onClick={recover}>
-					Download original and start fresh
+					Download original
+				</button>
+				<button
+					type="button"
+					className="secondary"
+					onClick={() => {
+						if (window.confirm("Start fresh? This erases the damaged save. Check your downloaded copy first."))
+							startFresh();
+					}}
+				>
+					Start fresh
 				</button>
 			</main>
 		);

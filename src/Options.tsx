@@ -281,7 +281,7 @@ export function Settings({ save, update }: PageProps) {
 
 			<section className="stack">
 				<h2>Your data</h2>
-				<p>Everything is saved on this device.</p>
+				<p>Everything is saved on this device. Browsers can clear local data, so export a backup periodically.</p>
 				<p className="options-warning">
 					<strong>Backups are not private.</strong> The file is readable text with player names, records and the current
 					game, including hidden roles, so it reveals who the thieves are. Don&apos;t open or share it at the table.

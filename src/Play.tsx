@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Emblem } from "./Art";
 import { feedback } from "./device";
 import { advanceSave, crew, crewSize, type Move, newGame, picked, score, thiefCount, winner } from "./engine";
@@ -76,6 +76,34 @@ function Fresh({ children }: { children: ReactNode }) {
 }
 
 const HOLD_MS = 450;
+const ASSISTED_REVEAL_MS = 6000;
+const HOLD_SLOP = 12;
+
+/** Touch keeps sending events to the pressed button after the finger slides off, so check the bounds. */
+function slidOff({ currentTarget, clientX, clientY }: PointerEvent<HTMLButtonElement>) {
+	const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+	return (
+		clientX < left - HOLD_SLOP ||
+		clientX > right + HOLD_SLOP ||
+		clientY < top - HOLD_SLOP ||
+		clientY > bottom + HOLD_SLOP
+	);
+}
+
+/** Runs `hide` as soon as the phone's attention goes elsewhere. */
+function useConceal(hide: () => void) {
+	useEffect(() => {
+		const hidden = () => document.hidden && hide();
+		window.addEventListener("blur", hide);
+		window.addEventListener("pagehide", hide);
+		document.addEventListener("visibilitychange", hidden);
+		return () => {
+			window.removeEventListener("blur", hide);
+			window.removeEventListener("pagehide", hide);
+			document.removeEventListener("visibilitychange", hidden);
+		};
+	}, [hide]);
+}
 
 /** Opens only after a deliberate press and release, so a stray tap shows nothing. */
 function HoldToOpen({ name, onOpen }: { name: string; onOpen: () => void }) {
@@ -100,16 +128,23 @@ function HoldToOpen({ name, onOpen }: { name: string; onOpen: () => void }) {
 		// Opening after the browser's own click keeps that click off the cards underneath.
 		if (held) timer.current = window.setTimeout(onOpen, 50);
 	};
+	const abandon = () => {
+		cancel();
+		setArmed(false);
+	};
+	// Also drops an opening that is still pending after release.
+	useConceal(abandon);
 	useEffect(() => () => window.clearTimeout(timer.current), []);
 	return (
 		<button
 			type="button"
 			className="primary ns-hold"
 			onPointerDown={(e) => e.button === 0 && press()}
-			onPointerUp={release}
+			onPointerMove={(e) => pressedAt.current !== null && slidOff(e) && cancel()}
+			onPointerUp={(e) => (slidOff(e) ? cancel() : release())}
 			onPointerLeave={() => pressedAt.current !== null && cancel()}
 			onPointerCancel={cancel}
-			onBlur={cancel}
+			onBlur={abandon}
 			onKeyDown={(e) => {
 				if (e.key !== " " && e.key !== "Enter") return;
 				e.preventDefault();
@@ -135,18 +170,7 @@ function HoldToOpen({ name, onOpen }: { name: string; onOpen: () => void }) {
 /** Handoff cover. Losing focus covers the screen again and discards anything unsealed. */
 function Private({ name, hold, children }: { name: string; hold?: boolean; children: ReactNode }) {
 	const [open, setOpen] = useState(false);
-	useEffect(() => {
-		const hide = () => setOpen(false);
-		const hidden = () => document.hidden && hide();
-		window.addEventListener("blur", hide);
-		window.addEventListener("pagehide", hide);
-		document.addEventListener("visibilitychange", hidden);
-		return () => {
-			window.removeEventListener("blur", hide);
-			window.removeEventListener("pagehide", hide);
-			document.removeEventListener("visibilitychange", hidden);
-		};
-	}, []);
+	useConceal(() => setOpen(false));
 	if (open)
 		return (
 			<Fresh key="open">
@@ -179,11 +203,28 @@ function RoleCard({ game, onDone }: { game: Game; onDone: () => void }) {
 	const [seen, setSeen] = useState(false);
 	const seat = game.index;
 	const thief = game.thieves.includes(seat);
+	// Assistive tech cannot hold: it activates twice, and the role hides itself again.
+	const [armed, setArmed] = useState(false);
+	const autoHide = useRef<number>(undefined);
 	const show = () => {
+		window.clearTimeout(autoHide.current);
 		setHeld(true);
 		setSeen(true);
 	};
-	const hide = () => setHeld(false);
+	const hide = () => {
+		window.clearTimeout(autoHide.current);
+		setHeld(false);
+		setArmed(false);
+	};
+	const activate = () => {
+		if (held) return hide();
+		if (!armed) return setArmed(true);
+		setArmed(false);
+		show();
+		autoHide.current = window.setTimeout(hide, ASSISTED_REVEAL_MS);
+	};
+	useConceal(hide);
+	useEffect(() => () => window.clearTimeout(autoHide.current), []);
 	return (
 		<>
 			{/* Fixed height keeps the button still. Role details exist in the page only while held. */}
@@ -209,18 +250,28 @@ function RoleCard({ game, onDone }: { game: Game; onDone: () => void }) {
 				type="button"
 				className="secondary ns-hold"
 				onPointerDown={show}
+				onPointerMove={(e) => held && slidOff(e) && hide()}
 				onPointerUp={hide}
 				onPointerLeave={hide}
 				onPointerCancel={hide}
-				onKeyDown={(e) => (e.key === " " || e.key === "Enter") && show()}
-				onKeyUp={hide}
+				onKeyDown={(e) => {
+					if (e.key !== " " && e.key !== "Enter") return;
+					e.preventDefault();
+					show();
+				}}
+				onKeyUp={(e) => {
+					if (e.key !== " " && e.key !== "Enter") return;
+					e.preventDefault();
+					hide();
+				}}
+				onClick={(e) => e.detail === 0 && activate()}
 				onBlur={hide}
 				onContextMenu={(e) => e.preventDefault()}
 			>
-				{held ? "Release to hide" : "Hold to see your role"}
+				{held ? "Release to hide" : armed ? "Activate again to see your role" : "Hold to see your role"}
 			</button>
 			<button type="button" className="primary" disabled={!seen || held} onClick={onDone}>
-				Hide my role
+				{seat === game.names.length - 1 ? "Start the first round" : "Done, pass the phone"}
 			</button>
 		</>
 	);
@@ -260,16 +311,25 @@ function Seats({
 	seats,
 	selected,
 	onPick,
+	max,
 }: {
 	names: string[];
 	seats?: number[];
 	selected: number[];
 	onPick: (seat: number) => void;
+	/** Once this many are picked, the rest are disabled until one is unpicked. */
+	max?: number;
 }) {
 	return (
 		<div className="ns-seats">
 			{(seats ?? names.map((_, seat) => seat)).map((seat) => (
-				<button type="button" key={seat} aria-pressed={selected.includes(seat)} onClick={() => onPick(seat)}>
+				<button
+					type="button"
+					key={seat}
+					aria-pressed={selected.includes(seat)}
+					disabled={max !== undefined && selected.length >= max && !selected.includes(seat)}
+					onClick={() => onPick(seat)}
+				>
 					{names[seat]}
 				</button>
 			))}
@@ -305,7 +365,7 @@ function Nominate({ game, move }: StepProps) {
 			<p>
 				Talk it over, then pick {size} people for crew A. You may pick yourself. ({seats.length} of {size})
 			</p>
-			<Seats names={game.names} selected={seats} onPick={(seat) => setSeats(toggle(seats, seat, size))} />
+			<Seats names={game.names} selected={seats} max={size} onPick={(seat) => setSeats(toggle(seats, seat, size))} />
 			<button
 				type="button"
 				className="primary"
@@ -380,8 +440,8 @@ function Vote({ game, move }: StepProps) {
 			)}
 			{count === 0 && (
 				<>
-					<h3>Which crew got fewer votes?</h3>
-					<p className="muted">If it&apos;s a tie, pick either one. Ties go to crew A.</p>
+					<h3>Record the smaller side</h3>
+					<p className="muted">Which crew got fewer votes? If it&apos;s a tie, pick either one. Ties go to crew A.</p>
 					<div className="ns-seats">
 						{(["A", "B"] as const).map((side) => (
 							<button
@@ -399,9 +459,14 @@ function Vote({ game, move }: StepProps) {
 					</div>
 					{minority && (
 						<>
-							<h3>Tap everyone who voted {minority}</h3>
+							<h3>Tap only the smaller side: voters for {minority}</h3>
 							<p className="muted">If nobody did, leave all names unselected.</p>
-							<Seats names={game.names} selected={seats} onPick={(seat) => setSeats(toggle(seats, seat, max))} />
+							<Seats
+								names={game.names}
+								selected={seats}
+								max={max}
+								onPick={(seat) => setSeats(toggle(seats, seat, max))}
+							/>
 							<button
 								type="button"
 								className="primary"

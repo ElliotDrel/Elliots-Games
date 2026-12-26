@@ -9,20 +9,69 @@ export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerC
 
 // Guests are tonight only: listed until removed, never added to the roster.
 type Draft = { table: string[]; guests: string[]; instructions: boolean | null };
-// Survives a detour to groups, rules or settings. Roster names removed or renamed meanwhile leave the table.
-const drafts = new Map<string, Draft & { roster: string[] }>();
-export const clearDrafts = () => drafts.clear();
-
 const has = (names: string[], name: string) => names.some((n) => sameName(n, name));
 
+// The unstarted table survives detours and, mirrored to this tab's session, a reload.
+const DRAFTS = "night-shift-draft:";
+const drafts = new Map<string, Draft>();
+
+const isNames = (names: unknown) =>
+	Array.isArray(names) &&
+	names.every((n) => typeof n === "string" && n !== "" && n.length <= 20 && n === n.trim()) &&
+	new Set(names.map((n) => n.toLowerCase())).size === names.length;
+
+function readDraft(id: string) {
+	const cached = drafts.get(id);
+	if (cached) return cached;
+	try {
+		const draft = JSON.parse(sessionStorage.getItem(DRAFTS + id) ?? "null");
+		const valid =
+			isNames(draft?.table) &&
+			draft.table.length <= 10 &&
+			isNames(draft.guests) &&
+			[true, false, null].includes(draft.instructions);
+		return valid ? (draft as Draft) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function writeDraft(id: string, draft: Draft) {
+	drafts.set(id, draft);
+	try {
+		sessionStorage.setItem(DRAFTS + id, JSON.stringify(draft));
+	} catch {
+		// Storage blocked: the draft still lasts until reload.
+	}
+}
+
+export function clearDrafts() {
+	drafts.clear();
+	try {
+		for (const key of Object.keys(sessionStorage)) if (key.startsWith(DRAFTS)) sessionStorage.removeItem(key);
+	} catch {
+		// Storage blocked: nothing was saved there.
+	}
+}
+
+/** Follows a regular's rename, or unseats them when `to` is omitted. */
+export function editDraft(id: string, from: string, to?: string) {
+	const draft = readDraft(id);
+	if (!draft) return;
+	const apply = (names: string[]) => names.flatMap((n) => (!sameName(n, from) ? [n] : to ? [to] : []));
+	writeDraft(id, { ...draft, table: apply(draft.table), guests: apply(draft.guests) });
+}
+
+export const isTonightsGuest = (group: Group, name: string) => has(restore(group).guests, name);
+
+// Anyone seated who is not a regular is a guest.
+const withGuests = (draft: Draft, roster: string[]): Draft => ({
+	...draft,
+	guests: [...draft.guests, ...draft.table.filter((n) => !has(draft.guests, n))].filter((n) => !has(roster, n)),
+});
+
 function restore(group: Group): Draft {
-	const draft = drafts.get(group.id);
-	if (!draft) return { table: [], guests: [], instructions: null };
-	return {
-		instructions: draft.instructions,
-		table: draft.table.filter((n) => has(group.players, n) || !has(draft.roster, n)),
-		guests: draft.guests.filter((n) => !has(group.players, n)),
-	};
+	return withGuests(readDraft(group.id) ?? { table: [], guests: [], instructions: null }, group.players);
 }
 
 export default function Setup({ save, update, go }: PageProps) {
@@ -42,10 +91,8 @@ export default function Setup({ save, update, go }: PageProps) {
 	const seatOf = (player: string) => table.findIndex((n) => sameName(n, player));
 
 	function change(next: Partial<Draft>, roster = group.players) {
-		const draft = { table, guests, instructions, ...next };
-		const seated = draft.table.filter((n) => !has(roster, n) && !has(draft.guests, n));
-		draft.guests = [...draft.guests, ...seated];
-		drafts.set(group.id, { ...draft, roster });
+		const draft = withGuests({ table, guests, instructions, ...next }, roster);
+		writeDraft(group.id, draft);
 		setDraft(draft);
 		setNotice("");
 	}
@@ -83,7 +130,7 @@ export default function Setup({ save, update, go }: PageProps) {
 	}
 
 	function start() {
-		drafts.set(group.id, { table, guests, instructions: null, roster: group.players });
+		writeDraft(group.id, { table, guests, instructions: null });
 		update({
 			groups: save.groups.map((g) => (g.id === group.id ? { ...g, seats: table } : g)),
 			game: newGame(table, guided, save.settings.history),

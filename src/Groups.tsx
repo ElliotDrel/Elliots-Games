@@ -1,9 +1,9 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { winner } from "./engine";
 import { Timeline } from "./Play";
-import { sameName } from "./Setup";
+import { editDraft, isTonightsGuest, sameName } from "./Setup";
 import type { Group, PageProps, Result } from "./types";
 
 // One open editor at a time: what is being added, renamed or removed.
@@ -24,11 +24,13 @@ export default function Groups({ save, update, go }: PageProps) {
 	// Past guests count as taken on rename, so two people's records never merge.
 	const playerTaken = (name: string, current?: string) => {
 		if (current && sameName(name, current)) return "";
+		if (current && isTonightsGuest(group, name)) return `${name} is a guest tonight. Remove that guest first.`;
 		const known = [...group.players, ...group.seats, ...(current ? group.games.flatMap((r) => r.names) : [])];
 		return known.some((n) => sameName(n, name)) ? "Someone in this group already uses that name." : "";
 	};
 
 	function renamePlayer(from: string, to: string) {
+		editDraft(group.id, from, to);
 		const swap = (names: string[]) => names.map((n) => (sameName(n, from) ? to : n));
 		patch({
 			players: swap(group.players),
@@ -111,12 +113,11 @@ export default function Groups({ save, update, go }: PageProps) {
 			)}
 			{task?.type === "delete-group" &&
 				(save.groups.length === 1 ? (
-					<div className="panel stack">
-						<p>This is your only group. Create another one before deleting it.</p>
-						<button type="button" className="quiet" onClick={close}>
-							Keep group
-						</button>
-					</div>
+					<Confirm
+						question="This is your only group. Create another one before deleting it."
+						keep="Keep group"
+						onCancel={close}
+					/>
 				) : (
 					<Confirm
 						question={`Delete ${group.name}? Its players and ${games.length} recorded ${games.length === 1 ? "game" : "games"} are gone for good.`}
@@ -154,6 +155,7 @@ export default function Groups({ save, update, go }: PageProps) {
 									keep="Keep player"
 									onCancel={close}
 									onConfirm={() => {
+										editDraft(group.id, player);
 										patch({
 											players: group.players.filter((p) => p !== player),
 											seats: group.seats.filter((p) => !sameName(p, player)),
@@ -274,19 +276,28 @@ function NameForm(props: {
 
 function Confirm(props: {
 	question: string;
-	action: string;
+	action?: string;
 	keep: string;
-	onConfirm: () => void;
+	onConfirm?: () => void;
 	onCancel: () => void;
 }) {
+	const { onCancel } = props;
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => event.key === "Escape" && onCancel();
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onCancel]);
+
 	return (
 		<div className="panel stack ns-danger" role="alert">
 			<p>{props.question}</p>
 			<div className="ns-inline">
-				<button type="button" className="ns-delete" onClick={props.onConfirm}>
-					{props.action}
-				</button>
-				<button type="button" className="secondary" onClick={props.onCancel}>
+				{props.action && (
+					<button type="button" className="ns-delete" onClick={props.onConfirm}>
+						{props.action}
+					</button>
+				)}
+				<button type="button" className="secondary" autoFocus onClick={props.onCancel}>
 					{props.keep}
 				</button>
 			</div>

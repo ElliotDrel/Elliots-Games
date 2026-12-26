@@ -56,6 +56,11 @@ select {
 	color: inherit;
 }
 
+input,
+select {
+	max-width: 100%;
+}
+
 button,
 input:not([type="checkbox"], [type="radio"], [type="range"]),
 select {
@@ -64,11 +69,6 @@ select {
 	border-radius: 3px;
 	background: #fffaee;
 	padding: 0.6rem 0.9rem;
-}
-
-input,
-select {
-	max-width: 100%;
 }
 
 input[type="checkbox"],
@@ -87,22 +87,6 @@ button {
 	cursor: pointer;
 	font-weight: 600;
 	touch-action: manipulation;
-	transition:
-		transform 120ms,
-		filter 120ms;
-}
-
-button:hover:not(:disabled) {
-	filter: brightness(1.07);
-}
-
-button:active:not(:disabled) {
-	transform: translateY(1px);
-}
-
-button:disabled {
-	cursor: not-allowed;
-	opacity: 0.45;
 }
 
 :focus-visible {
@@ -390,13 +374,36 @@ button.quiet {
 	}
 }
 
-.scarf {
-	animation: flutter 3.5s ease-in-out infinite alternate;
-	transform-origin: 180px 240px;
+button:disabled {
+	cursor: not-allowed;
+	opacity: 0.45;
 }
 
-.blink {
-	animation: blink 2s steps(2, jump-none) infinite;
+button:hover:not(:disabled) {
+	filter: brightness(1.07);
+}
+
+button:active:not(:disabled) {
+	filter: brightness(0.92);
+}
+
+/* Motion is opt-in: the app setting is on and the system does not ask for less. */
+@media (prefers-reduced-motion: no-preference) {
+	[data-motion="on"] button {
+		transition: filter 120ms;
+	}
+
+	[data-motion="on"] .scarf {
+		animation: flutter 3.5s ease-in-out infinite alternate;
+	}
+
+	[data-motion="on"] .blink {
+		animation: blink 2s steps(2, jump-none) infinite;
+	}
+}
+
+.scarf {
+	transform-origin: 180px 240px;
 }
 
 @keyframes flutter {
@@ -411,19 +418,66 @@ button.quiet {
 	}
 }
 
-[data-motion="off"] *,
-[data-motion="off"] *::before,
-[data-motion="off"] *::after {
-	animation: none !important;
-	transition: none !important;
-	scroll-behavior: auto !important;
-}
+/* Short landscape phones: art beside a compact title and controls, all on one screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.home {
+		min-height: 0;
+		padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+			max(8px, env(safe-area-inset-left));
+	}
 
-@media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		animation: none !important;
-		transition: none !important;
+	.poster {
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+		grid-template-rows: 1fr 1fr;
+		column-gap: 16px;
+		max-width: none;
+		padding: 12px;
+		overflow-y: auto;
+	}
+
+	.scene {
+		grid-column: 1;
+		grid-row: 1 / -1;
+		align-self: stretch;
+		margin: 0;
+		border: 1.5px solid var(--gold);
+	}
+
+	.masthead {
+		grid-column: 2;
+		grid-row: 1;
+		align-self: end;
+		padding: 0;
+	}
+
+	.masthead h1 {
+		flex-direction: row;
+		gap: 5%;
+		max-width: min(22rem, 100%);
+		margin-top: 0;
+	}
+
+	.masthead h1 svg {
+		flex: 1;
+		flex-basis: 0;
+		width: auto;
+	}
+
+	.masthead p {
+		margin-top: 0.25rem;
+		font-size: 0.85rem;
+	}
+
+	.home-controls {
+		grid-column: 2;
+		grid-row: 2;
+		align-self: start;
+		max-width: 23rem;
+		margin-top: 0.6rem;
+	}
+
+	.home-controls button.play {
+		min-height: 48px;
+		font-size: 1.25rem;
 	}
 }

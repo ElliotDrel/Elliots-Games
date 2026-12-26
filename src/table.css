@@ -253,3 +253,25 @@
 		margin: 0 0 6px;
 	}
 }
+
+/* Landscape phones: the role and the button under the thumb must fit below the header together. */
+@media (max-height: 500px) {
+	.ns-table .ns-cover,
+	.ns-table .ns-card {
+		min-height: 0;
+		gap: 4px;
+		padding: 8px 12px;
+	}
+
+	.ns-table .ns-card {
+		height: 168px;
+
+		& svg {
+			display: none;
+		}
+	}
+
+	.ns-table .ns-hold {
+		min-height: 56px;
+	}
+}

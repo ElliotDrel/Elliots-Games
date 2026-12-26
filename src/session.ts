@@ -74,9 +74,8 @@ export function useSession() {
 
 	const go: Nav = (next) => {
 		window.scrollTo(0, 0);
-		if (next === "settings" || next === "rules" || (next === "groups" && screen === "setup"))
-			trail.current.push(screen);
-		else trail.current = [];
+		if (next === "play" || next === "home" || (screen === "play" && next === "setup")) trail.current = [];
+		else trail.current.push(screen);
 		setScreen(next);
 	};
 	function back() {
@@ -92,8 +91,10 @@ export function useSession() {
 		a.href = URL.createObjectURL(new Blob([snapshot.current], { type: "application/json" }));
 		a.download = "night-shift-unreadable.json";
 		a.click();
-		setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-		write(fresh());
+		setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 	}
-	return { save, issue, update, go, screen, back, recover, offline };
+	function startFresh() {
+		if (issue === "invalid") write(fresh());
+	}
+	return { save, issue, update, go, screen, back, recover, startFresh, offline };
 }

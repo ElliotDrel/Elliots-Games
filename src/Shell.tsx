@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Lettering, Poster } from "./Art";
 import type { PageProps, Screen } from "./types";
 
@@ -17,6 +17,13 @@ const TITLES: Record<Exclude<Screen, "home">, string> = {
 function Home({ save, update, go, offline }: Omit<Props, "screen" | "children" | "back">) {
 	const [ending, setEnding] = useState(false);
 	const active = save.game !== null;
+	// A finished game is already archived, so leaving it loses nothing and needs no confirmation.
+	const over = save.game?.phase === "over";
+	const restoreFocus = useRef(false);
+	const keepGame = () => {
+		restoreFocus.current = true;
+		setEnding(false);
+	};
 	return (
 		<main className="home">
 			<div className="poster">
@@ -32,10 +39,15 @@ function Home({ save, update, go, offline }: Omit<Props, "screen" | "children" |
 				</div>
 				<nav className="home-controls" aria-label="Main menu">
 					{ending ? (
-						<div className="confirm" role="alertdialog" aria-label="End game">
+						<div
+							className="confirm"
+							role="alertdialog"
+							aria-label="End game"
+							onKeyDown={(event) => event.key === "Escape" && keepGame()}
+						>
 							<p>End this game? Its progress will be lost.</p>
 							<div className="row">
-								<button type="button" className="secondary" onClick={() => setEnding(false)}>
+								<button type="button" className="secondary" onClick={keepGame} autoFocus>
 									Keep game
 								</button>
 								<button
@@ -53,7 +65,7 @@ function Home({ save, update, go, offline }: Omit<Props, "screen" | "children" |
 					) : (
 						<>
 							<button type="button" className="primary play" onClick={() => go(active ? "play" : "setup")}>
-								{active ? "Resume game" : "Play"}
+								{over ? "View result" : active ? "Resume game" : "Play"}
 							</button>
 							<div className="links">
 								<button type="button" onClick={() => go("rules")}>
@@ -68,8 +80,17 @@ function Home({ save, update, go, offline }: Omit<Props, "screen" | "children" |
 									Settings
 								</button>
 								{active && (
-									<button type="button" onClick={() => setEnding(true)}>
-										End game
+									<button
+										type="button"
+										ref={(button) => {
+											if (button && restoreFocus.current) {
+												restoreFocus.current = false;
+												button.focus();
+											}
+										}}
+										onClick={() => (over ? update({ game: null }) : setEnding(true))}
+									>
+										{over ? "Finish game" : "End game"}
 									</button>
 								)}
 							</div>
