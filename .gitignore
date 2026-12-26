@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.scratch/
+test-results/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo
+public/sw.js
+.env*
+*.log
