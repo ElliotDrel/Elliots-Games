@@ -26,6 +26,10 @@ The first seat map collapsed on mobile. It now keeps its circular layout, and pr
 
 A damaged save can be downloaded independently of a confirmed reset. A second tab changing the save blocks an outdated write. The app warns when it cannot save. Short landscape screens keep the role title in view. Handoffs now explain when to pass the phone. The voting screen identifies the smaller side and disables excess selections.
 
+## Independent controls review
+
+On the build immediately before the last touch and wording changes, Terra finished two five-round games without browser errors. The controls suite passed 67 checks. Two further checks passed after correcting test assumptions about Escape and the seat boundary. Reloading a finished game, reviewing the result, finishing, downloading a damaged save and confirming a fresh start all worked. The review found no remaining issues in the controls tested.
+
 ## Retest on `36551aa`
 
 On a fresh production build, six-, eight- and nine-player games finished offline with Guard wins. These exercised Optional, Visible and Memory history, keyboard role reveals, Finish and Change players. The six-player result appeared in group history. Returning to setup after a win switched guidance off. Separate checks passed for assisted double activation and automatic concealment, offline handoff recovery, conflicting tabs, damaged-save download and reset, blocked storage, guest-name collisions, preserving a renamed player's seat and clearing setup drafts.
