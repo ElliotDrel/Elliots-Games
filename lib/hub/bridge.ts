@@ -289,6 +289,8 @@ export function activeGroup() {
   return id ? state.groups.find((g) => g.id === id) : undefined;
 }
 export async function selectedPlayers() {
+  // A solo launch can start even if the account is waiting for a connection.
+  if (!new URLSearchParams(location.search).get("group")) return [];
   await startHub();
   await changing;
   return activeGroup()?.players.map(({ id, name }) => ({ id, name })) ?? [];

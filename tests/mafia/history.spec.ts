@@ -75,13 +75,14 @@ test("Mafia waits for hydration before accepting Play", async ({ page }) => {
 	await expect(button(page, "5 players, type a number")).toBeVisible();
 });
 
-for (const edit of [false, true]) {
-	test(`late group roster ${edit ? "keeps the table's edit" : "fills untouched setup after Play"}`, async ({ page }) => {
+for (const edit of ["none", "count", "narrator"]) {
+	test(`Mafia waits for names and respects setup edits while loading the roster (edit: ${edit})`, async ({ page }) => {
 		const link = await createGroup(page);
 		// Delay the library opening, not Mafia's own synchronous saved setup.
 		await page.addInitScript(() => {
 			const open = indexedDB.open.bind(indexedDB);
 			indexedDB.open = (...args) => {
+				if (args[0] !== "elliot-games-v1") return open(...args);
 				indexedDB.open = open;
 				const request = open(...args);
 				request.addEventListener(
@@ -100,13 +101,14 @@ for (const edit of [false, true]) {
 		await expect(page.locator("html")).toHaveAttribute("data-waiting-for-roster", "true");
 		await button(page, "Play").click();
 		await expect(button(page, "10 players, type a number")).toBeVisible();
-		if (edit) await button(page, "More players").click();
+		if (edit === "count") await button(page, "More players").click();
+		if (edit === "narrator") await button(page, "Human").click();
+		await expect(button(page, "Deal Cards")).toBeDisabled();
 		await page.evaluate(() => window.dispatchEvent(new Event("release-roster")));
-		// Queue a second read behind the library transaction. An edited count
-		// is already visible and can't be used to signal that names arrived.
-		await recorded(page);
-		const count = edit ? 11 : 5;
+		await expect(button(page, "Deal Cards")).toBeEnabled();
+		const count = edit === "count" ? 11 : 5;
 		await expect(button(page, `${count} players, type a number`)).toBeVisible();
+		if (edit === "narrator") await expect(button(page, "Human")).toHaveAttribute("aria-pressed", "true");
 		await button(page, "Deal Cards").click();
 		await expect(page.getByRole("heading", { name: `Alex - Player 1 of ${count}` })).toBeVisible();
 	});

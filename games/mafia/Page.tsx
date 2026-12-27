@@ -28,7 +28,8 @@ const activePage = (path: string) => path === "/game" || path === "/deal" || pat
 
 export default function Page() {
 	const path = usePathname().slice(6);
-	const roster = useRef<string[]>([]);
+	const [roster, setRoster] = useState<string[] | null>(null);
+	const countEdited = useRef(false);
 	const [loaded, save] = useState<Save | null>(null);
 	const [prompt, confirm] = useState<"quit" | "restart" | "redeal" | null>(null);
 	const { audio, session, setup } = loaded ?? initial;
@@ -63,13 +64,15 @@ export default function Page() {
 				.then((players) => {
 					if (cancelled) return;
 					const names = players.slice(0, maxPlayers).map((p) => p.name);
-					roster.current = names;
-					if (names.length && !current.session)
+					setRoster(names);
+					if (names.length && !current.session && !countEdited.current)
 						save((latest) =>
-							latest === current ? { ...current, setup: update(current.setup, { players: names.length }) } : latest,
+							latest && !latest.session ? { ...latest, setup: update(latest.setup, { players: names.length }) } : latest,
 						);
 				})
-				.catch(() => {});
+				.catch(() => {
+					if (!cancelled) setRoster([]);
+				});
 		});
 		const onBack = () => {
 			confirm(null);
@@ -150,7 +153,7 @@ export default function Page() {
 		window.scrollTo(0, 0);
 	}, [view]);
 
-	function start(config: Config, names = roster.current) {
+	function start(config: Config, names = roster ?? []) {
 		const at = Date.now();
 		void finishVictory();
 		unlockAudio();
@@ -171,8 +174,6 @@ export default function Page() {
 	}
 	function leave(target: "/home" | "/setup") {
 		void finishVictory();
-		// Opening setup isn't an edit. Let the group's roster arrive until
-		// someone changes the settings or starts a deal.
 		if (session) save({ audio, session: null, setup });
 		navigate(target, activePage(path));
 	}
@@ -234,8 +235,11 @@ export default function Page() {
 				custom={path === "/setup/rules"}
 				show={(next) => (next ? navigate("/setup/rules") : backTo("/setup"))}
 				config={setup}
-				onChange={(setup) => save({ audio, session, setup })}
-				onDeal={() => (session && phase !== "win" ? confirm("redeal") : start(setup))}
+				onChange={(next) => {
+					if (next.players !== setup.players) countEdited.current = true;
+					save({ audio, session, setup: next });
+				}}
+				onDeal={loaded && roster ? () => (session && phase !== "win" ? confirm("redeal") : start(setup)) : undefined}
 				back={home}
 			/>
 		);
