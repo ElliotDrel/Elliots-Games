@@ -27,7 +27,7 @@ async function rpc<T = string>(name: string, ...args: unknown[]): Promise<T> {
   return rows[0].result;
 }
 
-function snapshot() {
+function snapshot(before: number | null = null) {
   return rpc<{
     groups: {
       id: string;
@@ -37,7 +37,8 @@ function snapshot() {
       claims: { playerId: string; userId: string }[];
     }[];
     sessions: { id: string; ownerId: string; groupId: string | null; data: unknown }[];
-  }>("snapshot");
+    next: number | null;
+  }>("snapshot", before);
 }
 
 before(async () => {
@@ -78,6 +79,7 @@ test("no direct table access, no anonymous RPCs, original room and version trigg
   assert.deepEqual(rls.rows, [{ enabled: true }]);
   await db.exec("set role anon");
   await assert.rejects(snapshot(), denied);
+  await assert.rejects(rpc("snapshot"), denied);
   await assert.rejects(rpc("join", randomUUID()), denied);
   await as("");
   await assert.rejects(snapshot(), denied);
@@ -178,6 +180,9 @@ test("replays are immutable, idempotent, private until assigned, and visible to 
     scores: [5, 9],
   };
   await assert.rejects(rpc("save", other, data, group), { code: "23514" });
+  await assert.rejects(rpc("save", other, { ...data, id: other, game: null }, group), {
+    code: "23514",
+  });
   await assert.rejects(
     rpc("save", other, { ...data, id: other, events: ["x".repeat(1048576)] }, group),
     { code: "23514" },
@@ -213,4 +218,61 @@ test("replays are immutable, idempotent, private until assigned, and visible to 
   await as(alex);
   assert.equal(await gameRecord(), undefined);
   await assert.rejects(rpc("save", game, data, group), denied);
+});
+
+test("snapshot cursor handles tied timestamps, hidden rows, retries, new saves and removal", async () => {
+  const reader = randomUUID();
+  await db.exec("reset role");
+  await db.query("insert into auth.users values ($1)", [reader]);
+  await as(alex);
+  const group = await rpc("create_group", randomUUID(), "Paginated");
+  const token = await rpc("invite", group);
+  const ids: string[] = [];
+  async function save(shared: boolean) {
+    const id = randomUUID();
+    await rpc("save", id, { id, game: "mafia", events: [], players: [] }, shared ? group : null);
+    if (shared) ids.unshift(id);
+  }
+  // now() is constant throughout this transaction.
+  await db.exec("begin");
+  for (let i = 0; i < 40; i++) {
+    await save(true);
+    if (i % 3 === 0) await save(false);
+  }
+  await db.exec("commit");
+  await as(reader);
+  await rpc("join", token);
+  const first = await snapshot();
+  assert.deepEqual(
+    first.groups.map((g) => g.id),
+    [group],
+  );
+  assert.deepEqual(
+    first.sessions.map((s) => s.id),
+    ids.slice(0, 20),
+  );
+  assert.ok(first.next);
+  const second = await snapshot(first.next);
+  assert.deepEqual(second.groups, []);
+  assert.equal(second.next, null);
+  assert.deepEqual(
+    second.sessions.map((s) => s.id),
+    ids.slice(20),
+  );
+  await save(true);
+  assert.deepEqual(await snapshot(first.next), second);
+  const fresh = await snapshot();
+  assert.ok(fresh.next);
+  const middle = await snapshot(fresh.next);
+  assert.ok(middle.next && middle.next < fresh.next);
+  const last = await snapshot(middle.next);
+  assert.equal(last.next, null);
+  assert.deepEqual(
+    [...fresh.sessions, ...middle.sessions, ...last.sessions].map((s) => s.id),
+    ids,
+  );
+  await as(alex);
+  await rpc("remove_member", group, reader);
+  await as(reader);
+  assert.deepEqual(await snapshot(first.next), { groups: [], sessions: [], next: null });
 });

@@ -47,9 +47,17 @@ export async function reconcile(user: string, call: Rpc) {
       if (op.kind === "save" && op.result.groupId) {
         await push(call, { kind: "save", result: { ...op.result, groupId: null } });
       } else if (op.kind === "save") throw error;
+      else deferred.push(op);
     }
   }
-  const fresh = (await call("hub_snapshot", {})) as Library;
+  type Page = Library & { next?: number | null };
+  const fresh = (await call("hub_snapshot", {})) as Page;
+  while (fresh.next != null) {
+    const page = (await call("hub_snapshot", { p_before: fresh.next })) as Page;
+    if (page.next != null && page.next >= fresh.next) throw new Error("Invalid history cursor.");
+    fresh.sessions.push(...page.sessions);
+    fresh.next = page.next;
+  }
   // Other group members can submit malformed data. Never let it break the hub.
   fresh.sessions = fresh.sessions.filter((s) => validMatch(s.data) && s.id === s.data.id);
   return transact(user, (shelf) => {

@@ -59,7 +59,7 @@ export function empty(): Shelf {
 
 export function checkedName(input: string) {
   const name = input.trim();
-  if (!name || name.length > 100) throw new Error("Choose a name of 1–100 characters.");
+  if (!name || Array.from(name).length > 100) throw new Error("Choose a name of 1–100 characters.");
   return name;
 }
 export function newGroup(name: string, names: string[]): Group {
@@ -92,6 +92,8 @@ export function validMatch(m: Match) {
         (p) =>
           p &&
           text(p.name) &&
+          p.name.trim().length > 0 &&
+          Array.from(p.name.trim()).length <= 100 &&
           optionalText(p.playerId) &&
           optionalText(p.team) &&
           optionalText(p.role) &&
@@ -130,7 +132,8 @@ export function apply(data: Library, change: Change) {
       break;
     case "assign": {
       const session = data.sessions.find((s) => s.id === change.id);
-      if (session && !session.groupId) session.groupId = change.groupId;
+      if (session && !session.groupId && data.groups.some((g) => g.id === change.groupId))
+        session.groupId = change.groupId;
       break;
     }
   }
@@ -178,9 +181,12 @@ export function withRoster(data: Match, group: Group): Match {
   return {
     ...data,
     players: data.players.map((p) => {
-      if (p.playerId) return p;
+      if (p.playerId && group.players.some((player) => player.id === p.playerId)) return p;
       const index = available.findIndex((player) => player.name === p.name);
-      if (index < 0) return p;
+      if (index < 0) {
+        const { playerId: _old, ...unlinked } = p;
+        return unlinked;
+      }
       const [seat] = available.splice(index, 1);
       return { ...p, playerId: seat.id };
     }),
