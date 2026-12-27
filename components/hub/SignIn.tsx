@@ -17,6 +17,7 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
           Sign-in isn’t available right now. You can still play as a guest. Your groups and history
           stay on this device, and sharing with others isn’t available.
         </p>
+        <a href="/privacy">Privacy</a>
       </section>
     );
   return (

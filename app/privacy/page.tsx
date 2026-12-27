@@ -42,8 +42,9 @@ export default function Page() {
             <p>
               Paircast connects several phones, so it works online even for guests. Player names,
               the room code and the moves people make go through the site’s server and are stored in
-              its database. A room expires after 24 hours without activity. Its record is deleted in
-              a later cleanup.
+              its database. After 24 hours without activity, nobody can open the room, but its
+              record stays in the database. The site only tries to delete expired records when
+              someone creates another room. If that never happens, they may stay there indefinitely.
             </p>
             <p>
               Players’ phones also save the finished game in their own browsers. If a player is

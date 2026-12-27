@@ -27,11 +27,13 @@ These tests use synthetic data and need no hosted credentials. For a new game or
 
 Copy `.env.example` to `.env.local` and use your own project. Only the server can use `SUPABASE_SECRET_KEY`. The browser uses the publishable key. Keep local environment files and real player data out of commits.
 
-For an empty project apply both files in [migration order](supabase/migrations). On the existing Paircast project verify the rooms migration is already present and apply only [the additive hub migration](supabase/migrations/20261227000000_games_hub.sql). The original rooms table stores expiring gameplay. Saved groups and completed replays live separately.
+For an empty project apply both files in [migration order](supabase/migrations). If you already run Paircast, verify the rooms migration is present and apply only [the additive hub migration](supabase/migrations/20261227000000_games_hub.sql). Rooms become inaccessible after 24 hours of inactivity. Creating a room triggers an attempt to delete expired rooms. Saved groups and completed replays live separately.
 
 Paircast works without account providers. For sign-in, allow the app's `/groups` callback on trusted origins, including the invitation query string. Configure the Google web client and a sender for email links as needed. Set `NEXT_PUBLIC_GAME_SIGN_IN_METHODS` to `google`, `email` or `google,email` only after those methods work, then rebuild. Leaving it blank keeps play and history local and hides sign-in. Finish sign-in in the same browser that started it.
 
-If you run your own hub, adapt the [privacy notice](app/privacy/page.tsx) to your services and contact address before offering accounts. Set the Google app's homepage and privacy URLs to your public site and its `/privacy` page. Put the Google client secret and email sender credentials in Supabase Auth settings. Public email links require [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Disable link tracking on those emails so the sign-in URL reaches the player unchanged.
+Before publishing your own hub, adapt the [privacy notice](app/privacy/page.tsx) to your services and contact address. In that file, set `metadata.alternates.canonical` to the full public URL of your own `/privacy` page. Use the same URL for the Google app's privacy policy and set its homepage to your site's root.
+
+Put the Google client secret and email sender credentials in Supabase Auth settings. Public email links require [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Disable link tracking on those emails so the sign-in URL reaches the player unchanged.
 
 ## Storage and privacy
 

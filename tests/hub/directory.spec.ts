@@ -20,6 +20,15 @@ test("the homepage links to a public privacy notice without scripts or an accoun
   }
 });
 
+test("guests can open the privacy notice from Account and a group invitation", async ({ page }) => {
+  for (const path of ["/settings", "/groups?invite=example"]) {
+    await page.goto(path);
+    await page.getByRole("link", { name: "Privacy", exact: true }).click();
+    await expect(page).toHaveURL("/privacy");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/privacy/i);
+  }
+});
+
 test("the directory, canonical game pages and rules are readable without scripting", async ({
   browser,
   baseURL,
