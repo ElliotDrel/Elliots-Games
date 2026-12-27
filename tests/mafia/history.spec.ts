@@ -26,12 +26,18 @@ const recorded = (page: Page) =>
 				};
 			}),
 	);
-async function setUp(page: Page) {
+async function createGroup(page: Page) {
 	await page.goto("/groups");
 	await page.getByLabel("Group name").fill("Friday Night");
 	await page.getByLabel("Who’s in it?").fill("Alex, Bea, Cal, Dee, Eve");
 	await button(page, "Create group").click();
-	await page.getByRole("link", { name: "Mafia", exact: true }).click();
+	const link = page.getByRole("link", { name: "Mafia", exact: true });
+	await expect(link).toBeVisible();
+	return link;
+}
+async function setUp(page: Page) {
+	const link = await createGroup(page);
+	await link.click();
 	const home = page.url();
 	await button(page, "Play").click();
 	await expect(button(page, "5 players, type a number")).toBeVisible();
@@ -49,6 +55,62 @@ async function playTo(page: Page, winner: string) {
 const winners = (match: NonNullable<ReturnType<typeof result>>) => [
 	...new Set(match.players.filter((player) => player.won).map((player) => player.team)),
 ];
+
+test("Mafia waits for hydration before accepting Play", async ({ page }) => {
+	const link = await createGroup(page);
+	const href = await link.evaluate((a: HTMLAnchorElement) => a.href);
+	const { promise, resolve } = Promise.withResolvers<void>();
+	await page.route("**/_next/static/**", async (route) => {
+		if (route.request().resourceType() === "script") await promise;
+		await route.continue();
+	});
+	await page.goto(href, { waitUntil: "commit" });
+	const play = button(page, "Play");
+	try {
+		await expect(play).toBeDisabled();
+	} finally {
+		resolve();
+	}
+	await play.click();
+	await expect(button(page, "5 players, type a number")).toBeVisible();
+});
+
+for (const edit of [false, true]) {
+	test(`late group roster ${edit ? "keeps the table's edit" : "fills untouched setup after Play"}`, async ({ page }) => {
+		const link = await createGroup(page);
+		// Delay the library opening, not Mafia's own synchronous saved setup.
+		await page.addInitScript(() => {
+			const open = indexedDB.open.bind(indexedDB);
+			indexedDB.open = (...args) => {
+				indexedDB.open = open;
+				const request = open(...args);
+				request.addEventListener(
+					"success",
+					(event) => {
+						event.stopImmediatePropagation();
+						window.addEventListener("release-roster", () => request.dispatchEvent(new Event("success")), { once: true });
+						document.documentElement.dataset.waitingForRoster = "true";
+					},
+					{ once: true },
+				);
+				return request;
+			};
+		});
+		await link.click();
+		await expect(page.locator("html")).toHaveAttribute("data-waiting-for-roster", "true");
+		await button(page, "Play").click();
+		await expect(button(page, "10 players, type a number")).toBeVisible();
+		if (edit) await button(page, "More players").click();
+		await page.evaluate(() => window.dispatchEvent(new Event("release-roster")));
+		// Queue a second read behind the library transaction. An edited count
+		// is already visible and can't be used to signal that names arrived.
+		await recorded(page);
+		const count = edit ? 11 : 5;
+		await expect(button(page, `${count} players, type a number`)).toBeVisible();
+		await button(page, "Deal Cards").click();
+		await expect(page.getByRole("heading", { name: `Alex - Player 1 of ${count}` })).toBeVisible();
+	});
+}
 
 test("no report during play, stable ID on correction, new ID on rematch", () => {
 	const history = begin(["A", "B"], defaults, 100);

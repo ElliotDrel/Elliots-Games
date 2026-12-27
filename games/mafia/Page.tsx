@@ -171,7 +171,9 @@ export default function Page() {
 	}
 	function leave(target: "/home" | "/setup") {
 		void finishVictory();
-		save({ audio, session: null, setup });
+		// Opening setup isn't an edit. Let the group's roster arrive until
+		// someone changes the settings or starts a deal.
+		if (session) save({ audio, session: null, setup });
 		navigate(target, activePage(path));
 	}
 	function resume() {
@@ -303,7 +305,7 @@ export default function Page() {
 	}
 	return (
 		<Home
-			play={newGame}
+			play={loaded ? newGame : undefined}
 			how={() => navigate("/how-to-play")}
 			learn={() => navigate("/learn")}
 			settings={() => navigate("/settings")}

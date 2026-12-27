@@ -14,7 +14,7 @@ export function Home({
 	learn,
 	settings,
 	resume,
-}: Record<"play" | "how" | "learn" | "settings", Action> & { resume?: Action }) {
+}: Record<"how" | "learn" | "settings", Action> & { play?: Action; resume?: Action }) {
 	return (
 		<div className="home">
 			{/* biome-ignore lint/performance/noImgElement: static local SVG */}
@@ -23,7 +23,7 @@ export function Home({
 				<h1 className="title">MAFIA</h1>
 				<p className="promise">Everyone plays. Your phone narrates.</p>
 				<div className="start">
-					<button type="button" className="primary" onClick={play}>
+					<button type="button" className="primary" disabled={!play} onClick={play}>
 						{resume ? "New game" : "Play"}
 					</button>
 					{resume && (
