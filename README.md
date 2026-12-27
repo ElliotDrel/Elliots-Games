@@ -31,6 +31,8 @@ For an empty project apply both files in [migration order](supabase/migrations).
 
 Paircast works without account providers. For sign-in, allow the app's `/groups` callback on trusted origins, including the invitation query string. Configure the Google web client and a sender for email links as needed. Set `NEXT_PUBLIC_GAME_SIGN_IN_METHODS` to `google`, `email` or `google,email` only after those methods work, then rebuild. Leaving it blank keeps play and history local and hides sign-in. Finish sign-in in the same browser that started it.
 
+If you run your own hub, adapt the [privacy notice](app/privacy/page.tsx) to your services and contact address before offering accounts. Set the Google app's homepage and privacy URLs to your public site and its `/privacy` page. Put the Google client secret and email sender credentials in Supabase Auth settings. Public email links require [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Disable link tracking on those emails so the sign-in URL reaches the player unchanged.
+
 ## Storage and privacy
 
 Guests keep results on this browser. Signing in moves all guest groups and completed history on this browser into that account and starts automatic sync. Use separate browser profiles on shared devices. Signing out switches back to a fresh guest library. Each account has a separate local cache. Reconnect to sync pending changes and refresh membership.

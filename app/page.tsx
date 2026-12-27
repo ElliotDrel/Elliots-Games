@@ -22,6 +22,14 @@ export default function Page() {
     <div className="hub" style={{ overflowX: "clip", isolation: "isolate" }}>
       <Top />
       <BoxStack />
+      <footer style={{ maxWidth: 1080, margin: "12px auto 0" }}>
+        <a
+          href="/privacy"
+          style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 800 }}
+        >
+          Privacy
+        </a>
+      </footer>
     </div>
   );
 }

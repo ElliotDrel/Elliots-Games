@@ -3,6 +3,23 @@ import { expect, test } from "@playwright/test";
 const site = "https://games.elliotdrel.com";
 const games = ["/manic-minute", "/mafia/home", "/night-shift", "/paircast"];
 
+test("the homepage links to a public privacy notice without scripts or an account", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Privacy" }).click();
+    await expect(page).toHaveURL("/privacy");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(/privacy/i);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site + "/privacy");
+    await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
+  } finally {
+    await page.close();
+  }
+});
+
 test("the directory, canonical game pages and rules are readable without scripting", async ({
   browser,
   baseURL,

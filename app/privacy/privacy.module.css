@@ -1,0 +1,7 @@
+.sheet {
+  gap: 30px;
+}
+.sheet section {
+  display: grid;
+  gap: 10px;
+}
