@@ -393,8 +393,15 @@ test("a legacy guest save survives a provider error and retry through Account", 
 });
 
 test("an expired error retry cannot claim an old game or return to it", async ({ page }) => {
-  const signIn = await fakeAccount(page, "expired@example.test");
+  const id = randomUUID();
+  const signIn = await fakeAccount(page, "expired@example.test", id);
+  await page.goto("/mafia");
+  await button(page, "Play").click();
+  await button(page, "Deal Cards").click();
+  await expect(page).toHaveURL("/mafia/deal");
   await page.goto("/groups#error=access_denied");
+  const guest = await page.evaluate(() => localStorage.getItem("mafia-v1"));
+  expect(JSON.parse(guest ?? "null")?.session?.deck?.length).toBeGreaterThan(0);
   await page.evaluate(() => {
     localStorage.setItem(
       "games:sign-in-return",
@@ -409,6 +416,9 @@ test("an expired error retry cannot claim an old game or return to it", async ({
   await signIn();
   await expect(button(page, "Sign out")).toBeVisible();
   await expect(page).toHaveURL("/settings");
+  const account = "mafia-v1:" + JSON.stringify([id, null]);
+  expect(await page.evaluate(() => localStorage.getItem("mafia-v1"))).toBe(guest);
+  expect(await page.evaluate((key) => localStorage.getItem(key), account)).toBeNull();
 });
 
 test("retry from an invitation keeps only the invite, never the provider error", async ({
