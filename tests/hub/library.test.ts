@@ -158,19 +158,20 @@ test("a lost shared save response followed by removal keeps a retriable personal
   assert.equal(saved.pending.length, 1);
 });
 
-test("a server size rejection stays local and does not block the next upload", async () => {
-  const user = "oversize";
-  const large = play(),
-    other = play();
-  await transact(user, (s) => {
-    enqueue(s, { kind: "save", result: large });
-    enqueue(s, { kind: "save", result: other });
+for (const code of ["23514", "22P05"])
+  test(`size or encoding rejection stays local without blocking the next upload: ${code}`, async () => {
+    const user = `oversize${code}`;
+    const large = play(),
+      other = play();
+    await transact(user, (s) => {
+      enqueue(s, { kind: "save", result: large });
+      enqueue(s, { kind: "save", result: other });
+    });
+    const saved = await reconcile(user, async (name, args) => {
+      if (name === "hub_save" && args.p_id === large.id)
+        throw Object.assign(new Error("too large"), { code });
+      return { groups: [], sessions: [other] };
+    });
+    assert.deepEqual(saved.sessions, [large, other]);
+    assert.equal(saved.pending.length, 1);
   });
-  const saved = await reconcile(user, async (name, args) => {
-    if (name === "hub_save" && args.p_id === large.id)
-      throw Object.assign(new Error("too large"), { code: "23514" });
-    return { groups: [], sessions: [other] };
-  });
-  assert.deepEqual(saved.sessions, [large, other]);
-  assert.equal(saved.pending.length, 1);
-});

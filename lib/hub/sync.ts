@@ -39,7 +39,7 @@ export async function reconcile(user: string, call: Rpc) {
     } catch (error) {
       const code = (error as { code?: string })?.code;
       // Keep a rejected edit locally without holding unrelated results hostage.
-      if (code && ["23505", "23514", "22023", "22P02"].includes(code)) {
+      if (code && ["23505", "23514", "22023", "22P02", "22P05"].includes(code)) {
         deferred.push(op);
         continue;
       }
