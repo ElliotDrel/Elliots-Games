@@ -1,0 +1,40 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/geist";
+import "./globals.css";
+
+const description =
+  "A table game for friends sitting together. Phones hold the secrets, the conversation stays around the table.";
+
+export const metadata: Metadata = {
+  title: { default: "Paircast", template: "%s · Paircast" },
+  description,
+  applicationName: "Paircast",
+  appleWebApp: { capable: true, title: "Paircast", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+  icons: { icon: "/paircast/icon.svg" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#e9ebef",
+};
+
+const rootVars = {
+  "--font-sans":
+    "'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  "--safe-top": "env(safe-area-inset-top, 0px)",
+  "--safe-right": "env(safe-area-inset-right, 0px)",
+  "--safe-bottom": "env(safe-area-inset-bottom, 0px)",
+  "--safe-left": "env(safe-area-inset-left, 0px)",
+} as CSSProperties;
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="paircast" style={rootVars}>
+      {children}
+    </div>
+  );
+}
