@@ -5,18 +5,28 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --import tsx --test tests/**/*.test.ts",
+    "test": "node --import tsx --test tests/**/*.test.ts tests/**/*.test.mts tests/**/*.test.cjs tests/**/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint lib app/robots.ts tests/hub tests/db",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build"
+    "lint": "biome lint --diagnostic-level=error lib components app games tests *.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "test:e2e": "playwright test --workers=3",
+    "test:account": "playwright test --config tests/hub/account.config.ts",
+    "test:paircast": "playwright test --config playwright.paircast.config.ts",
+    "test:browser": "npm run test:e2e && npm run test:account && npm run test:paircast"
   },
   "private": true,
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/archivo-black": "^6.0.0",
+    "@fontsource/bodoni-moda": "^5.3.1",
+    "@fontsource/space-mono": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "next": "^16.5.3",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-qr-code": "^2.2.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

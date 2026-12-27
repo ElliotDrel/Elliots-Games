@@ -1,16 +1,29 @@
 # Games
 
-My favorite games to play with friends around a table. This repository is the shared home for Manic Minute, Mafia, Night Shift and Paircast.
+My favorite games to play with friends around a table. [Pick a game](https://games.elliotdrel.com), or turn the arcade machine’s crank to pick one at random.
+
+| Game | At the table | Source |
+| --- | --- | --- |
+| [Manic Minute](https://games.elliotdrel.com/manic-minute) | One phone, a topic and 60 seconds | [Timer, cards and scoring](games/manic-minute) |
+| [Mafia](https://games.elliotdrel.com/mafia/home) | One phone deals roles and narrates | [Roles and narration](games/mafia) |
+| [Night Shift](https://games.elliotdrel.com/night-shift) | Pass a phone to plan a museum heist | [Crew votes and outcomes](games/night-shift) |
+| [Paircast](https://games.elliotdrel.com/paircast) | Teams share a live word board across phones | [Rules](games/paircast) and [room API](app/api/room/route.ts) |
 
 ## Develop locally
 
-Use Node.js 24 or 26 and npm. Install with `npm ci`. Run `npm run check` for types, lint, tests and a production build. Run `npm run dev` during development. This foundation includes the data layer and database tests. Playable routes arrive with the game ports.
+Use Node.js 24 or 26 and npm. Run `npm ci`, then `npm run dev`. Open [localhost:3000](http://localhost:3000). You can play the three single-phone games and use local groups and history with no environment file. Open a game online once so its production service worker can cache its files for offline play. Paircast rooms and cloud sync require a Supabase connection.
 
-The local games and test suite need no hosted credentials. Database tests run both migrations in an isolated PostgreSQL engine with test identities and a stub for Realtime.
+### Check a change
+
+Run `npm run check` for types, lint, unit tests, database tests and a production build. Install the browser once with `npx playwright install chromium`. Stop the development server in this checkout and run `npm run test:browser` after the build. The suites also run separately.
+
+- `npm run test:e2e` runs the production build locally for the directory, guest groups, replays, offline recovery and Mafia.
+- `npm run test:account` exercises email and Google flows, invitations, claims and removal with simulated authentication and the real SQL migration on PGlite.
+- `npm run test:paircast` connects independent browsers to a local app with simulated Supabase HTTP and Realtime backed by PGlite.
+
+These tests use synthetic data and need no hosted credentials. For a new game or fix, open a pull request with steps to reproduce it and tests for the affected rules. Mention what you tried on a phone, including what happens on reload.
 
 ## Connect a Supabase project
-
-The sign-in callback requires the playable hub. Wait for its `/groups` page before enabling hosted sign-in.
 
 Copy `.env.example` to `.env.local` and use your own project. Only the server can use `SUPABASE_SECRET_KEY`. The browser uses the publishable key. Keep local environment files and real player data out of commits.
 
@@ -25,3 +38,9 @@ Play without a group to keep results personal. Assigning a result shares its ful
 ## Connect a game
 
 Keep its rules and assets under its own slug. Use [the bridge](lib/hub/bridge.ts) to load the selected roster and record completed matches. Generate a stable UUID per result, retain it for retries, and use a fresh ID for each rematch. Use epoch milliseconds and keep the ordered event list intact. Include only postgame information intended for everyone in the group. Exclude seat tokens, invitation links and device secrets. See the [match types](lib/hub/model.ts) and [storage tests](tests/hub/library.test.ts).
+
+Add a route under [app](app) with a canonical URL, and an entry in the [directory](components/home/games.ts) and [play instructions](components/game-help/content.ts). Keep a selected group in internal navigation with [keepGroup](lib/hub/scope.ts). Room invitations omit the group. For a local game, use a [scoped cache](games/offline/shell.ts) for public assets and the anonymous game page. To sync a new game slug, extend the allowed values in a new database migration.
+
+## License
+
+Elliot’s original code is available under the [MIT License](LICENSE). Third-party material retains its own terms. The [local font licenses](components/hub/fonts/licenses) cover the bundled typefaces. Fonts installed through npm include their licenses in the corresponding packages.
