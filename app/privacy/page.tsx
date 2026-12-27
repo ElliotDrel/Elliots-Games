@@ -64,9 +64,10 @@ export default function Page() {
               get a sign-in link instead.
             </p>
             <p>
-              Supabase, the site’s account and database service, stores these details. They’re used
-              only to identify you and sign you in. The site doesn’t show your email address or
-              Google profile to other players.
+              Supabase, the site’s account and database service, stores these details. If you use
+              Google, it keeps the linked Google identity for as long as your account exists. All of
+              this is used only to identify you and sign you in. The site doesn’t show your email
+              address or Google profile to other players.
             </p>
             <p>
               When you sign in, all guest groups and finished games in this browser move into your
@@ -83,8 +84,9 @@ export default function Page() {
               includes player names, teams, roles and scores.
             </p>
             <p>
-              Any member can invite or remove people. An invite link lasts seven days, and anyone
-              who has it can sign in and join.
+              Any member can invite or remove people. An invite link lasts up to seven days, and
+              anyone who has it can sign in and join. Removing a member cancels the group’s
+              outstanding invite links.
             </p>
             <p>
               Leaving or being removed ends online access to the group’s games, including ones you
@@ -97,8 +99,8 @@ export default function Page() {
             <h2>Services that run the site</h2>
             <p>
               Vercel hosts the site. Supabase handles accounts, stored games and live Paircast
-              updates. Google handles Google sign-in. Resend delivers sign-in links when email
-              sign-in is available.
+              updates. Google handles Google sign-in. When email sign-in is available, Resend
+              receives your email address so it can deliver your sign-in link.
             </p>
             <p>
               These services may process basic request details and logs, such as your IP address,
