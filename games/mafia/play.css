@@ -1,0 +1,243 @@
+.mafia-shell {
+	.play {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		color: var(--ink);
+	}
+
+	.play .bar {
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.play-rounds p {
+		margin: 0 0 6px;
+		font-size: 0.9rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.play-rounds div {
+		display: flex;
+		gap: 3px;
+	}
+
+	.play-rounds span {
+		flex: 1;
+		height: 6px;
+		background: var(--panel);
+	}
+
+	.play-rounds .done {
+		background: var(--gold);
+	}
+
+	.play-rounds .now {
+		box-shadow: inset 0 0 0 1px var(--gold);
+	}
+
+	.play-narrator {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		color: var(--muted);
+	}
+
+	.play-narrator .secondary {
+		width: auto;
+		min-height: 44px;
+		margin: 0;
+		padding: 8px 14px;
+		font-size: 1rem;
+	}
+
+	:where(.play) button,
+	:where(.play-audio) input {
+		min-height: 44px;
+	}
+
+	.play :focus-visible,
+	.play-audio :focus-visible {
+		outline: 2px solid var(--gold);
+		outline-offset: 3px;
+	}
+
+	/* Poster: title lit through venetian blinds. */
+	.play-poster {
+		min-height: 240px;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 24px 20px;
+		border-bottom: 4px solid var(--red);
+		background:
+			linear-gradient(to top, var(--bg) 8%, transparent 75%),
+			repeating-linear-gradient(-24deg, var(--panel) 0 16px, var(--bg) 16px 30px);
+	}
+
+	.play-poster h1 {
+		margin: 0;
+		font-family: var(--display);
+		font-size: clamp(3rem, 17vw, 5rem);
+		line-height: 0.95;
+		text-wrap: balance;
+	}
+
+	.play-poster p {
+		margin: 0;
+		line-height: 1.45;
+	}
+
+	.play-night {
+		min-height: 360px;
+		justify-content: space-between;
+		border-bottom-color: var(--gold);
+	}
+
+	.play-night h2 {
+		margin: 0;
+		color: var(--gold);
+	}
+
+	.play-poster .play-line {
+		font-family: var(--display);
+		font-size: clamp(1.75rem, 8vw, 2.5rem);
+		line-height: 1.15;
+		text-wrap: balance;
+	}
+
+	.play-night progress {
+		width: 100%;
+		height: 4px;
+		accent-color: var(--gold);
+	}
+
+	.play-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.play-pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 12px;
+	}
+
+	.play-tip {
+		margin: 0;
+		color: var(--muted);
+		line-height: 1.5;
+	}
+
+	.play-warning {
+		margin: 0;
+		color: var(--gold);
+		font-weight: 700;
+		line-height: 1.5;
+	}
+
+	.play-list {
+		margin: 0;
+		padding-left: 20px;
+		line-height: 1.6;
+	}
+
+	.play-script {
+		margin: 0;
+		padding-left: 24px;
+	}
+
+	.play-script li::marker {
+		color: var(--gold);
+	}
+
+	.play-script button {
+		display: block;
+		width: 100%;
+		padding: 8px;
+		border: 0;
+		border-left: 3px solid transparent;
+		background: none;
+		color: inherit;
+		font: inherit;
+		line-height: 1.35;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.play-script [aria-current] button {
+		border-left-color: var(--gold);
+		background: var(--panel);
+	}
+
+	.play-script small {
+		display: block;
+		margin-top: 4px;
+		color: var(--muted);
+	}
+
+	.play-timer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.play-timer span {
+		font-family: var(--display);
+		font-size: 4rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.play-win {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.play-win .play-poster {
+		min-height: 360px;
+		animation: mafia-play-reveal 0.7s ease-out;
+	}
+
+	.play-win-town .play-poster {
+		border-bottom-color: var(--gold);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.play-win .play-poster {
+			animation: none;
+		}
+	}
+
+	.play-audio {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+
+	.play-switch {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.play-switch input {
+		width: 24px;
+		accent-color: var(--gold);
+	}
+}
+
+@keyframes mafia-play-reveal {
+	from {
+		clip-path: inset(0 0 100% 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
