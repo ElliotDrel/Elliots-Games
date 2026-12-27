@@ -26,12 +26,18 @@ const recorded = (page: Page) =>
 				};
 			}),
 	);
-async function setUp(page: Page) {
+async function createGroup(page: Page) {
 	await page.goto("/groups");
 	await page.getByLabel("Group name").fill("Friday Night");
 	await page.getByLabel("Who’s in it?").fill("Alex, Bea, Cal, Dee, Eve");
 	await button(page, "Create group").click();
-	await page.getByRole("link", { name: "Mafia", exact: true }).click();
+	const link = page.getByRole("link", { name: "Mafia", exact: true });
+	await expect(link).toBeVisible();
+	return link;
+}
+async function setUp(page: Page) {
+	const link = await createGroup(page);
+	await link.click();
 	const home = page.url();
 	await button(page, "Play").click();
 	await expect(button(page, "5 players, type a number")).toBeVisible();
@@ -49,6 +55,79 @@ async function playTo(page: Page, winner: string) {
 const winners = (match: NonNullable<ReturnType<typeof result>>) => [
 	...new Set(match.players.filter((player) => player.won).map((player) => player.team)),
 ];
+
+test("Mafia waits for hydration before accepting Play", async ({ page }) => {
+	const link = await createGroup(page);
+	const href = await link.evaluate((a: HTMLAnchorElement) => a.href);
+	const { promise, resolve } = Promise.withResolvers<void>();
+	await page.route("**/_next/static/**", async (route) => {
+		if (route.request().resourceType() === "script") await promise;
+		await route.continue();
+	});
+	await page.goto(href, { waitUntil: "commit" });
+	const play = button(page, "Play");
+	try {
+		await expect(play).toBeDisabled();
+	} finally {
+		resolve();
+	}
+	await play.click();
+	await expect(button(page, "5 players, type a number")).toBeVisible();
+});
+
+for (const edit of ["none", "count", "narrator", "replace deal"]) {
+	test(`Mafia waits for names and respects setup edits while loading the roster (edit: ${edit})`, async ({ page }) => {
+		const link = await createGroup(page);
+		const href = await link.evaluate((a: HTMLAnchorElement) => a.href);
+		if (edit === "replace deal") {
+			await link.click();
+			await button(page, "Play").click();
+			await expect(button(page, "5 players, type a number")).toBeVisible();
+			await button(page, "More players").click();
+			await button(page, "Deal Cards").click();
+			await expect(button(page, "New game")).toBeVisible();
+		}
+		// Delay the library opening, not Mafia's own synchronous saved setup.
+		await page.addInitScript(() => {
+			const open = indexedDB.open.bind(indexedDB);
+			indexedDB.open = (...args) => {
+				if (args[0] !== "elliot-games-v1") return open(...args);
+				indexedDB.open = open;
+				const request = open(...args);
+				request.addEventListener(
+					"success",
+					(event) => {
+						event.stopImmediatePropagation();
+						window.addEventListener("release-roster", () => request.dispatchEvent(new Event("success")), { once: true });
+						document.documentElement.dataset.waitingForRoster = "true";
+					},
+					{ once: true },
+				);
+				return request;
+			};
+		});
+		await page.goto(href);
+		await expect(page.locator("html")).toHaveAttribute("data-waiting-for-roster", "true");
+		if (edit === "replace deal") {
+			await button(page, "New game").click();
+			await button(page, "New game").click();
+			await expect(button(page, "6 players, type a number")).toBeVisible();
+		} else {
+			await button(page, "Play").click();
+			await expect(button(page, "10 players, type a number")).toBeVisible();
+		}
+		if (edit === "count") await button(page, "More players").click();
+		if (edit === "narrator") await button(page, "Human").click();
+		await expect(button(page, "Deal Cards")).toBeDisabled();
+		await page.evaluate(() => window.dispatchEvent(new Event("release-roster")));
+		await expect(button(page, "Deal Cards")).toBeEnabled();
+		const count = edit === "count" ? 11 : 5;
+		await expect(button(page, `${count} players, type a number`)).toBeVisible();
+		if (edit === "narrator") await expect(button(page, "Human")).toHaveAttribute("aria-pressed", "true");
+		await button(page, "Deal Cards").click();
+		await expect(page.getByRole("heading", { name: `Alex - Player 1 of ${count}` })).toBeVisible();
+	});
+}
 
 test("no report during play, stable ID on correction, new ID on rematch", () => {
 	const history = begin(["A", "B"], defaults, 100);

@@ -2,7 +2,9 @@
 const { version, pages, assets, prefix } = manifest;
 const anonymous = (url) => new Request(url, { credentials: "omit" });
 function gameFont(url) {
-	return manifest.fonts.some((family) => url.pathname.startsWith("/_next/static/media/" + family));
+	// Vercel inserts an immutable/ directory between static/ and media/.
+	const filename = url.pathname.match(/^\/_next\/static\/(?:immutable\/)?media\/([^/]+\.woff2)$/)?.[1];
+	return filename && manifest.fonts.some((family) => filename.startsWith(family));
 }
 async function install() {
 	const cache = await caches.open(version);
@@ -23,7 +25,7 @@ async function install() {
 	for (const file of files) {
 		if (!file.split("?")[0].endsWith(".css")) continue;
 		const css = await (await cache.match(file)).text();
-		for (const [, path] of css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)) {
+		for (const [, path] of css.matchAll(/url\(["']?([^"')]+\.woff2(?:\?[^"')]*)?)["']?\)/g)) {
 			const url = new URL(path, new URL(file, self.location.origin));
 			// Shared hub CSS may reference many other themes. Cache only fonts used in this game.
 			if (url.origin === self.location.origin && gameFont(url)) fonts.add(url.href);

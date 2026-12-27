@@ -1,4 +1,4 @@
-/* Structure for groups, history and account. themes.css supplies all ten looks.
+/* Structure for groups, history and account. themes.css supplies the look.
    Everything stays inside .hub, so nothing here can reach a game. */
 .hub {
   --bg: #fff;

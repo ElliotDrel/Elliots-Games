@@ -189,7 +189,7 @@ export default function Setup({
 }: {
 	config: Config;
 	onChange: (c: Config) => void;
-	onDeal: () => void;
+	onDeal?: () => void;
 	back: () => void;
 	custom: boolean;
 	show: (next: boolean) => void;
@@ -480,7 +480,7 @@ export default function Setup({
 
 					<footer>
 						{status}
-						<button type="button" className="primary" disabled={!!error} onClick={onDeal}>
+						<button type="button" className="primary" disabled={!!error || !onDeal} onClick={onDeal}>
 							Deal Cards
 						</button>
 					</footer>
