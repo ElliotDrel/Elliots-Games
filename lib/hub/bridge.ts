@@ -167,7 +167,7 @@ export function startHub() {
       // the local guest import before navigating, even on a slow connection.
       if (returning && auth && !new URL(location.href).searchParams.has("code")) {
         await changing;
-        const path = consumeReturn();
+        const path = consumeReturn(auth.user.id);
         if (path !== "/groups") {
           location.replace(path);
           return;

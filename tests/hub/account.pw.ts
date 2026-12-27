@@ -23,8 +23,7 @@ test.afterAll(() => db.close());
 
 // Mock delivery and the Supabase HTTP layer. Every group and history request
 // still executes the real migration as the user authenticated by this browser.
-async function fakeAccount(page: Page, email: string) {
-  const id = randomUUID();
+async function fakeAccount(page: Page, email: string, id = randomUUID()) {
   const accessToken = randomUUID();
   const code = randomUUID();
   let challenge = "";
@@ -257,7 +256,24 @@ test("email opened in another tab restores a game URL without exposing it to the
 }) => {
   const signIn = await fakeAccount(page, "player@example.test");
   const game = "/manic-minute?group=" + randomUUID() + "#game-help";
-  await page.goto("/settings?returnTo=" + encodeURIComponent(game));
+  await page.goto(game);
+  await button(page, "Groups & scores").click();
+  await page.getByLabel("Player name").fill("Avery");
+  await button(page, "Add player").click();
+  await button(page, "Give Avery a point").click();
+  await expect(page.locator(".plist__score")).toHaveText("1");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        Object.keys(localStorage).some(
+          (k) => k.startsWith("manic-minute:") && localStorage.getItem(k)?.includes('"score":1'),
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.goto("/settings?returnTo=" + encodeURIComponent(game), {
+    referer: page.url().split("#")[0],
+  });
   const tab = await context.newPage();
   const otp = page.waitForRequest("**/auth/v1/otp**");
   await signIn(tab);
@@ -266,6 +282,8 @@ test("email opened in another tab restores a game URL without exposing it to the
   );
   await expect(tab).toHaveURL(game);
   await expect(tab.locator("#game-help")).toBeVisible();
+  await expect(tab.locator(".scores__row")).toContainText("Avery");
+  await expect(tab.locator(".scores__pts")).toHaveText("1");
   await expect
     .poll(() => tab.evaluate(() => localStorage.getItem("games:sign-in-return")))
     .toBeNull();
@@ -277,4 +295,33 @@ test("an untrusted return link falls back to Account", async ({ page }) => {
   await signIn();
   await expect(button(page, "Sign out")).toBeVisible();
   await expect(page).toHaveURL("/settings");
+});
+
+test("an account save wins and the original guest score is kept if both exist", async ({
+  page,
+}) => {
+  const id = randomUUID();
+  const signIn = await fakeAccount(page, "both@example.test", id);
+  await page.goto("/manic-minute");
+  await button(page, "Groups & scores").click();
+  await page.getByLabel("Player name").fill("Guest player");
+  await button(page, "Add player").click();
+  await button(page, "Give Guest player a point").click();
+  await expect(page.locator(".plist__score")).toHaveText("1");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("manic-minute:v2")))
+    .toContain('"score":1');
+  await page.evaluate((user) => {
+    const save = localStorage.getItem("manic-minute:v2")!;
+    localStorage.setItem(
+      "manic-minute:v2:" + JSON.stringify([user, null]),
+      save.replace("Guest player", "Account player"),
+    );
+  }, id);
+  await page.goto("/settings?returnTo=%2Fmanic-minute", { referer: page.url() });
+  await signIn();
+  await expect(page.locator(".scores__row")).toContainText("Account player");
+  expect(await page.evaluate(() => localStorage.getItem("manic-minute:v2"))).toContain(
+    "Guest player",
+  );
 });

@@ -1,4 +1,5 @@
 import { gameNames } from "./model";
+import { cachedAccountId, resumeLocalGame } from "./scope";
 
 // Keep the destination on this device. Only the existing /groups callback
 // (and, for group invitations, the invite) needs to go through Supabase.
@@ -18,7 +19,6 @@ function destination(path: string | null, origin: string) {
   if (
     url.origin !== origin ||
     (!["/", "/settings", "/history", "/groups", "/privacy"].includes(url.pathname) &&
-      slug !== "games" &&
       !Object.hasOwn(gameNames, slug)) ||
     [
       "code",
@@ -39,6 +39,10 @@ function destination(path: string | null, origin: string) {
 export function rememberPage(event: { currentTarget: HTMLAnchorElement }) {
   const link = event.currentTarget;
   if (new URL(link.href).pathname !== "/settings" || location.pathname === "/settings") return;
+  if (cachedAccountId()) {
+    link.href = "/settings";
+    return;
+  }
   const path = destination(location.pathname + location.search + location.hash, location.origin);
   link.href = "/settings?returnTo=" + encodeURIComponent(path);
 }
@@ -55,25 +59,38 @@ export function signInCallback() {
   try {
     // The same browser may open an email link in a new tab.
     if (token) localStorage.removeItem(pendingKey);
-    else
-      localStorage.setItem(
-        pendingKey,
-        JSON.stringify({ path: destination(path, page.origin), time: Date.now() }),
-      );
+    else {
+      const safe = destination(path, page.origin);
+      // A pasted returnTo link may navigate but cannot claim a guest game.
+      const source = new URL(safe, page.origin);
+      source.hash = "";
+      const resume = source.href === document.referrer;
+      localStorage.setItem(pendingKey, JSON.stringify({ path: safe, time: Date.now(), resume }));
+    }
   } catch {
     // Storage restrictions should not block the provider's usual callback.
   }
   return callback.href;
 }
 
-export function consumeReturn() {
+export function consumeReturn(user: string) {
   try {
     const raw = localStorage.getItem(pendingKey);
     localStorage.removeItem(pendingKey);
     if (raw) {
-      const { path, time } = JSON.parse(raw);
+      const { path, time, resume } = JSON.parse(raw);
       const age = Date.now() - time;
-      if (age >= 0 && age < maxAge) return destination(path, location.origin);
+      if (age >= 0 && age < maxAge) {
+        const safe = destination(path, location.origin);
+        if (resume) {
+          try {
+            resumeLocalGame(new URL(safe, location.origin), user);
+          } catch {
+            // Storage full: the original save remains in the guest library.
+          }
+        }
+        return safe;
+      }
     }
   } catch {
     // A missing or unreadable destination is safe to ignore.
