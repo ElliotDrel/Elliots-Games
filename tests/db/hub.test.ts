@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { PGlite } from "@electric-sql/pglite";
 
 const db = new PGlite();
@@ -88,11 +89,26 @@ test("no direct table access, no anonymous RPCs, original room and version trigg
     "public.rooms",
     "games_hub.sessions",
     "games_hub.groups",
+    "games_hub.members",
+    "games_hub.players",
     "games_hub.claims",
     "games_hub.invites",
   ]) {
     await assert.rejects(db.query(`select * from ${table}`), denied);
   }
+});
+
+test("roster and group names follow the same whitespace rules as String.trim()", async () => {
+  await as(alex);
+  const id = randomUUID();
+  const padding = "\r\t \n\u00a0\u2003\ufeff";
+  await assert.rejects(rpc("create_group", id, padding), { code: "23514" });
+  await rpc("create_group", id, `${padding}Game Night${padding}`);
+  await assert.rejects(rpc("add_player", id, randomUUID(), padding), { code: "23514" });
+  await rpc("add_player", id, randomUUID(), `${padding}Jo Lee${padding}`);
+  const group = (await snapshot()).groups.find((g) => g.id === id);
+  assert.equal(group?.name, "Game Night");
+  assert.equal(group?.players[0].name, "Jo Lee");
 });
 
 test("guest names may repeat but only a second group member can approve a pending claim", async () => {
@@ -165,6 +181,30 @@ test("links expire and removing an original creator revokes membership and previ
   await as(alex);
   await assert.rejects(rpc("join", current), invalid);
   await assert.rejects(rpc("invite", group), denied);
+});
+
+test("invite issuance and redemption check elapsed time within a transaction", async () => {
+  await as(alex);
+  const id = await rpc("create_group", randomUUID(), "Long transaction");
+  await db.exec("begin");
+  try {
+    // Advance the wall clock while transaction_timestamp() stays fixed.
+    await setTimeout(5);
+    const token = await rpc("invite", id);
+    await db.exec("reset role");
+    const result = await db.query(
+      "select expires_at > now() + interval '7 days' as fresh from games_hub.invites where group_id=$1",
+      [id],
+    );
+    assert.deepEqual(result.rows, [{ fresh: true }]);
+    await db.query("update games_hub.invites set expires_at=clock_timestamp() where group_id=$1", [
+      id,
+    ]);
+    await as(cam);
+    await assert.rejects(rpc("join", token), invalid);
+  } finally {
+    await db.exec("rollback");
+  }
 });
 
 test("replays are immutable, idempotent, private until assigned, and visible to late joiners", async () => {

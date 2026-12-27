@@ -1,4 +1,4 @@
-import { apply, type Change, enqueue, type Library, validMatch } from "./model";
+import { apply, type Change, enqueue, type Library, replayData, validMatch } from "./model";
 import { transact } from "./storage";
 
 export type Rpc = (name: string, args: Record<string, unknown>) => Promise<unknown>;
@@ -21,7 +21,7 @@ function push(call: Rpc, op: Change) {
       return call("hub_save", {
         p_id: op.result.id,
         p_group: op.result.groupId,
-        p_data: op.result.data,
+        p_data: replayData(op.result.data),
       });
     case "assign":
       return call("hub_assign", { p_group: op.groupId, p_id: op.id });
@@ -33,9 +33,21 @@ export async function reconcile(user: string, call: Rpc) {
   // RPCs are idempotent, so a crash or lost response can replay the batch.
   // A revoked membership must not block every subsequent personal result.
   const deferred: Change[] = [];
-  for (const op of pending) {
+  for (const original of pending) {
+    let op = original;
     try {
-      await push(call, op);
+      try {
+        await push(call, op);
+      } catch (error) {
+        if (
+          (error as { code?: string })?.code !== "42501" ||
+          op.kind !== "save" ||
+          !op.result.groupId
+        )
+          throw error;
+        op = { kind: "save", result: { ...op.result, groupId: null } };
+        await push(call, op);
+      }
     } catch (error) {
       const code = (error as { code?: string })?.code;
       // Keep a rejected edit locally without holding unrelated results hostage.
@@ -43,11 +55,8 @@ export async function reconcile(user: string, call: Rpc) {
         deferred.push(op);
         continue;
       }
-      if (code !== "42501" || op.kind === "create") throw error;
-      if (op.kind === "save" && op.result.groupId) {
-        await push(call, { kind: "save", result: { ...op.result, groupId: null } });
-      } else if (op.kind === "save") throw error;
-      else deferred.push(op);
+      if (code !== "42501" || op.kind === "create" || op.kind === "save") throw error;
+      deferred.push(op);
     }
   }
   type Page = Library & { next?: number | null };

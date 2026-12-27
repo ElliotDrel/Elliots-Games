@@ -10,6 +10,8 @@ The local games and test suite need no hosted credentials. Database tests run bo
 
 ## Connect a Supabase project
 
+The sign-in callback requires the playable hub. Wait for its `/groups` page before enabling hosted sign-in.
+
 Copy `.env.example` to `.env.local` and use your own project. Only the server can use `SUPABASE_SECRET_KEY`. The browser uses the publishable key. Keep local environment files and real player data out of commits.
 
 For an empty project apply both files in [migration order](supabase/migrations). On the existing Paircast project verify the rooms migration is already present and apply only [the additive hub migration](supabase/migrations/20261227000000_games_hub.sql). The original rooms table stores expiring gameplay. Saved groups and completed replays live separately. Configure Google and email links in Supabase Auth, with the app's `/groups` callback including invitation query strings allowed on trusted origins. Finish sign-in in the same browser that started it.

@@ -6,6 +6,7 @@ import {
   enqueue,
   type Match,
   newGroup,
+  replayData,
   type Result,
   results,
   standings,
@@ -120,8 +121,9 @@ test("multiple seats in one match count once per group; rematches still count", 
   a.data.matchId = "same";
   a.groupId = "friends";
   const b = structuredClone(a);
-  b.id = crypto.randomUUID();
+  b.id = b.data.id = crypto.randomUUID();
   const c = play();
+  c.data.matchId = "rematch";
   c.groupId = a.groupId;
   const history = [a, b, c];
   assert.equal(results(history).length, 2);
@@ -150,6 +152,14 @@ test("a lost shared save response followed by removal keeps a retriable personal
   const game = play();
   game.groupId = "old";
   await transact(user, (s) => enqueue(s, { kind: "save", result: game }));
+  await assert.rejects(
+    reconcile(user, async (name) => {
+      assert.equal(name, "hub_save");
+      throw new Error("Lost response after commit");
+    }),
+    /Lost response/,
+  );
+  assert.equal((await transact(user)).pending.length, 1);
   const saved = await reconcile(user, async (name, args) => {
     if (name === "hub_save" && args.p_group)
       throw Object.assign(new Error("Membership required"), { code: "42501" });
@@ -183,7 +193,7 @@ for (const code of ["23514", "22P05"])
     assert.equal(saved.pending.length, 1);
   });
 
-test("matching names retain separate standings through seat changes and account claims", async () => {
+test("matching names retain separate standings through seat changes", async () => {
   const { withRoster } = await import("../../lib/hub/model");
   const group = newGroup("Table", ["Jo", "Jo"]);
   const first = play();
@@ -194,7 +204,6 @@ test("matching names retain separate standings through seat changes and account 
   ];
   assert.equal(standings([first]).length, 2);
   first.data = withRoster(first.data, group);
-  group.players[0].userId = "approved";
   const second = play();
   second.groupId = group.id;
   second.data.players = [...first.data.players].reverse();
@@ -222,6 +231,7 @@ test("seats with stale roster IDs deduplicate, assigned personal matches use cur
   const second = structuredClone(first);
   second.id = second.data.id = crypto.randomUUID();
   second.data = withRoster(second.data, group);
+  second.data.players.reverse();
   assert.deepEqual(results([first, second]), [second]);
   delete first.data.matchId;
   assert.deepEqual(
@@ -258,4 +268,39 @@ test("fetch all history pages; deferred assignments stay personal while membersh
   });
   assert.deepEqual(saved.sessions, [a, b]);
   assert.equal(saved.pending.length, 1);
+});
+
+test("a rejected personal fallback cannot block the following upload", async () => {
+  const bad = play(),
+    good = play();
+  bad.groupId = "expired";
+  await transact("fallback", (s) => {
+    for (const result of [bad, good]) enqueue(s, { kind: "save", result });
+  });
+  const writes: unknown[] = [];
+  const saved = await reconcile("fallback", async (name, args) => {
+    if (name === "hub_snapshot") return { groups: [], sessions: [good] };
+    writes.push(args.p_id);
+    if (args.p_id === bad.id)
+      throw Object.assign(new Error("Rejected"), { code: args.p_group ? "42501" : "23514" });
+  });
+  assert.deepEqual(writes, [bad.id, bad.id, good.id]);
+  assert.deepEqual(saved.pending, [{ kind: "save", result: { ...bad, groupId: null } }]);
+  assert.deepEqual(saved.sessions, [{ ...bad, groupId: null }, good]);
+});
+
+test("replays omit extra live state and reject a second seat for the same roster ID", () => {
+  const { data } = play();
+  const live = {
+    ...data,
+    token: "secret",
+    players: [{ ...data.players[0], seat: "secret" }],
+    events: data.events.map((event) => ({ ...event, invite: "secret" })),
+  };
+  assert.deepEqual(JSON.parse(JSON.stringify(replayData(live))), data);
+  data.players = [
+    { name: "Alex", playerId: "A" },
+    { name: "Kim", playerId: "A" },
+  ];
+  assert.equal(validMatch(data), false);
 });

@@ -10,8 +10,10 @@ import {
   checkedName,
   enqueue,
   type Group,
+  isUuid,
   type Match,
   newGroup,
+  replayData,
   results,
   type Shelf,
   validMatch,
@@ -39,6 +41,7 @@ export interface HubState {
   syncing: boolean;
   issue: string | null;
   lastSaved: string | null;
+  resultNotice: string | null;
 }
 const initial: HubState = {
   ready: false,
@@ -50,6 +53,7 @@ const initial: HubState = {
   syncing: false,
   issue: null,
   lastSaved: null,
+  resultNotice: null,
 };
 let state = initial;
 let auth: Session | null = null;
@@ -100,6 +104,14 @@ function report(error: unknown) {
         : "Unable to save. Check browser storage and your connection.",
   });
 }
+export function cachedAccountId() {
+  try {
+    const id = JSON.parse(localStorage.getItem("games:auth") ?? "null")?.user?.id;
+    return isUuid(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
 export function startHub() {
   startup ??= (async () => {
     if (typeof BroadcastChannel !== "undefined") {
@@ -118,20 +130,17 @@ export function startHub() {
       const restore = async () => {
         const { data, error } = await sdk.auth.getSession();
         if (error && isAuthRetryableFetchError(error)) {
-          const cached = JSON.parse(localStorage.getItem("games:auth") ?? "null");
-          identity(null, cached?.user?.id);
+          identity(null, cachedAccountId());
           report(error);
         } else {
           identity(data.session);
           if (error) report(error);
         }
       };
-      const cached = !navigator.onLine && localStorage.getItem("games:auth");
-      if (cached) {
-        identity(null, JSON.parse(cached)?.user?.id);
-      } else await restore();
+      if (!navigator.onLine) identity(null, cachedAccountId());
+      else await restore();
       window.addEventListener("online", () => {
-        if (!auth && state.userId) void restore().then(refresh).catch(report);
+        if (!auth) void restore().then(refresh).catch(report);
       });
       sdk.auth.onAuthStateChange((event, session) => {
         if (event === "INITIAL_SESSION" && !session && state.userId) return;
@@ -200,6 +209,8 @@ export function sync() {
           });
           channel?.postMessage("sync");
         }
+      } catch (error) {
+        if (state.userId === id) throw error;
       } finally {
         if (state.userId === id) update({ syncing: false });
       }
@@ -262,7 +273,7 @@ export async function selectedPlayers() {
 export async function recordMatch(match: Match) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
-    match = { ...match, id: match.id.toLowerCase() };
+    match = replayData(match);
     let saved = false;
     let missingGroup = false;
     const target = new URLSearchParams(location.search).get("group");
@@ -282,16 +293,20 @@ export async function recordMatch(match: Match) {
       });
       saved = true;
     });
-    if (saved) update({ lastSaved: match.id });
-    if (missingGroup)
-      update({ issue: "Group unavailable. The game was saved to personal history." });
+    if (saved)
+      update({
+        lastSaved: match.id,
+        resultNotice: missingGroup
+          ? "Group unavailable. The game was saved to personal history."
+          : null,
+      });
   } catch (error) {
     report(error);
     throw error;
   }
 }
 export function dismissResult() {
-  update({ lastSaved: null });
+  update({ lastSaved: null, resultNotice: null });
 }
 
 async function online(name: string, args: Record<string, string>) {
