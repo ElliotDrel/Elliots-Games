@@ -325,3 +325,100 @@ test("an account save wins and the original guest score is kept if both exist", 
     "Guest player",
   );
 });
+
+test("a legacy account score takes precedence over a newer guest save", async ({ page }) => {
+  const id = randomUUID();
+  const signIn = await fakeAccount(page, "legacy@example.test", id);
+  const game = "/manic-minute?group=" + randomUUID();
+  await page.goto(game);
+  await button(page, "Groups & scores").click();
+  await page.getByLabel("Player name").fill("Guest");
+  await button(page, "Add player").click();
+  await button(page, "Give Guest a point").click();
+  const group = new URL(page.url()).searchParams.get("group");
+  const guest = "manic-minute:v2:" + JSON.stringify(["", group]);
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), guest))
+    .toContain('"score":1');
+  await page.evaluate(
+    ({ id, group }) => {
+      localStorage.setItem(
+        "manic-minute:v1:" + JSON.stringify([id, group]),
+        JSON.stringify({
+          players: [{ id: "original", name: "Original", score: 7 }],
+        }),
+      );
+    },
+    { id, group },
+  );
+  await page.goto("/settings?returnTo=" + encodeURIComponent(game), { referer: page.url() });
+  await signIn();
+  await expect(page.locator(".scores__row")).toContainText("Original");
+  await expect(page.locator(".scores__pts")).toHaveText("7");
+  expect(await page.evaluate((key) => localStorage.getItem(key), guest)).toContain('"score":1');
+});
+
+test("a legacy guest save survives a provider error and retry through Account", async ({
+  page,
+  baseURL,
+}) => {
+  const signIn = await fakeAccount(page, "return@example.test");
+  const game = "/manic-minute#game-help";
+  await page.goto("/settings?returnTo=" + encodeURIComponent(game), {
+    referer: new URL("/manic-minute", baseURL).href,
+  });
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "manic-minute:v1",
+      JSON.stringify({ players: [{ id: "original", name: "Avery", score: 3 }] }),
+    );
+  });
+  await page.route(
+    "**/auth/v1/authorize**",
+    (route) =>
+      route.fulfill({
+        status: 302,
+        headers: { location: "/groups?error=access_denied&error_description=Cancelled" },
+      }),
+    { times: 1 },
+  );
+  await button(page, "Continue with Google").click();
+  await expect(page.getByText(/Sign-in didn’t finish/)).toBeVisible();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await signIn();
+  await expect(page).toHaveURL(game);
+  await expect(page.locator(".scores__row")).toContainText("Avery");
+  await expect(page.locator(".scores__pts")).toHaveText("3");
+  expect(await page.evaluate(() => localStorage.getItem("manic-minute:v1"))).toBeNull();
+});
+
+test("an expired error retry cannot claim an old game or return to it", async ({ page }) => {
+  const signIn = await fakeAccount(page, "expired@example.test");
+  await page.goto("/groups#error=access_denied");
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "games:sign-in-return",
+      JSON.stringify({
+        path: "/mafia/home",
+        time: Date.now() - 3600001,
+        resume: true,
+      }),
+    );
+  });
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await signIn();
+  await expect(button(page, "Sign out")).toBeVisible();
+  await expect(page).toHaveURL("/settings");
+});
+
+test("retry from an invitation keeps only the invite, never the provider error", async ({
+  page,
+}) => {
+  const signIn = await fakeAccount(page, "invite@example.test");
+  await page.goto("/groups?invite=example&error_description=Cancelled");
+  await expect(page.getByText(/Sign-in didn’t finish/)).toBeVisible();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await signIn();
+  await expect(button(page, "Join the group")).toBeVisible();
+  await expect(page).toHaveURL("/groups?invite=example");
+});

@@ -24,6 +24,8 @@ function destination(path: string | null, origin: string) {
       "code",
       "error",
       "error_description",
+      "error_code",
+      "retry",
       "sb_flow_id",
       "returnTo",
       "access_token",
@@ -35,6 +37,23 @@ function destination(path: string | null, origin: string) {
   return url.pathname + url.search + url.hash;
 }
 
+function pendingReturn() {
+  try {
+    const entry = JSON.parse(localStorage.getItem(pendingKey) ?? "null");
+    if (typeof entry?.time !== "number" || typeof entry.path !== "string") return;
+    const age = Date.now() - entry.time;
+    if (age >= 0 && age < maxAge) {
+      return {
+        path: destination(entry.path, location.origin),
+        time: entry.time,
+        resume: entry.resume === true,
+      };
+    }
+  } catch {
+    // Missing or unreadable storage cannot supply a return destination.
+  }
+}
+
 // Resolve at activation time so history filters and in-game navigation survive.
 export function rememberPage(event: { currentTarget: HTMLAnchorElement }) {
   const link = event.currentTarget;
@@ -43,13 +62,37 @@ export function rememberPage(event: { currentTarget: HTMLAnchorElement }) {
     link.href = "/settings";
     return;
   }
-  const path = destination(location.pathname + location.search + location.hash, location.origin);
+  const page = new URL(location.href);
+  if (page.pathname === "/groups") {
+    const fragment = new URLSearchParams(page.hash.slice(1));
+    const failed = ["error", "error_code", "error_description", "code"].some(
+      (key) => page.searchParams.has(key) || fragment.has(key),
+    );
+    if (failed) {
+      const invite = page.searchParams.get("invite");
+      if (invite) {
+        page.search = new URLSearchParams({ invite }).toString();
+        page.hash = "";
+      } else {
+        const pending = pendingReturn();
+        link.href = pending ? "/settings?retry=" + pending.time : "/settings";
+        return;
+      }
+    }
+  }
+  const path = destination(page.pathname + page.search + page.hash, location.origin);
   link.href = "/settings?returnTo=" + encodeURIComponent(path);
 }
 
 export function signInCallback() {
   const page = new URL(location.href);
   const callback = new URL("/groups", page.origin);
+  // A retry refers to the original attempt. Don't replace its game provenance
+  // with the error page or refresh the deadline, even if the provider changes.
+  if (page.pathname === "/settings" && page.searchParams.has("retry")) {
+    const pending = pendingReturn();
+    if (pending && page.searchParams.get("retry") === String(pending.time)) return callback.href;
+  }
   const token = page.pathname === "/groups" && page.searchParams.get("invite");
   if (token) callback.searchParams.set("invite", token);
   const path =
@@ -74,26 +117,12 @@ export function signInCallback() {
 }
 
 export function consumeReturn(user: string) {
+  const pending = pendingReturn();
   try {
-    const raw = localStorage.getItem(pendingKey);
     localStorage.removeItem(pendingKey);
-    if (raw) {
-      const { path, time, resume } = JSON.parse(raw);
-      const age = Date.now() - time;
-      if (age >= 0 && age < maxAge) {
-        const safe = destination(path, location.origin);
-        if (resume) {
-          try {
-            resumeLocalGame(new URL(safe, location.origin), user);
-          } catch {
-            // Storage full: the original save remains in the guest library.
-          }
-        }
-        return safe;
-      }
-    }
+    if (pending?.resume) resumeLocalGame(new URL(pending.path, location.origin), user);
   } catch {
-    // A missing or unreadable destination is safe to ignore.
+    // Storage full: the original save remains in the guest library.
   }
-  return "/settings";
+  return pending?.path ?? "/settings";
 }

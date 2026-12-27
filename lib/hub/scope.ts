@@ -40,20 +40,32 @@ export function keepGroup(path: string) {
 // unfinished save. Never copy a live seat or replace an existing account save.
 export function resumeLocalGame(page: URL, user: string) {
   const game = page.pathname.split("/")[1];
-  const base =
-    game === "manic-minute"
-      ? "manic-minute:v2"
-      : game === "mafia"
-        ? "mafia-v1"
-        : game === "night-shift"
-          ? game
-          : null;
-  if (!base || user !== cachedAccountId()) return;
+  if (user !== cachedAccountId()) return;
   const group = page.searchParams.get("group");
-  const guest = scopedKey(base, "", group);
-  const account = scopedKey(base, user, group);
-  const save = localStorage.getItem(guest);
-  if (save === null || localStorage.getItem(account) !== null) return;
-  localStorage.setItem(account, save);
-  if (localStorage.getItem(guest) === save) localStorage.removeItem(guest);
+  const bases =
+    game === "manic-minute"
+      ? ["manic-minute:v2", "manic-minute:v1"]
+      : game === "mafia"
+        ? ["mafia-v1"]
+        : game === "night-shift"
+          ? [game]
+          : [];
+  const keys = bases.map((base) => ({
+    guest: scopedKey(base, "", group),
+    account: scopedKey(base, user, group),
+  }));
+  // The game reads v1 when v2 is absent. Treat both as one save so a guest
+  // never shadows an older account or brings a stale fallback back on sign-out.
+  if (keys.some(({ account }) => localStorage.getItem(account) !== null)) return;
+  const saves = keys.map(({ guest, account }) => ({
+    guest,
+    account,
+    save: localStorage.getItem(guest),
+  }));
+  for (const { account, save } of saves) {
+    if (save !== null) localStorage.setItem(account, save);
+  }
+  for (const { guest, save } of saves) {
+    if (save !== null && localStorage.getItem(guest) === save) localStorage.removeItem(guest);
+  }
 }
