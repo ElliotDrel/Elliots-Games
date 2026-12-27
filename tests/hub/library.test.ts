@@ -200,3 +200,28 @@ test("matching names retain separate standings through seat changes and account 
     ],
   );
 });
+
+test("seats with stale roster IDs deduplicate, assigned personal matches use current roster", async () => {
+  const { withRoster } = await import("../../lib/hub/model");
+  const group = newGroup("Room", ["Jo", "Kim"]);
+  const first = play();
+  first.groupId = group.id;
+  first.data.game = "paircast";
+  first.data.matchId = "shared";
+  first.data.players = [
+    { name: "Jo", won: true },
+    { name: "Kim", won: false },
+  ];
+  const second = structuredClone(first);
+  second.id = second.data.id = crypto.randomUUID();
+  second.data = withRoster(second.data, group);
+  assert.deepEqual(results([first, second]), [second]);
+  delete first.data.matchId;
+  assert.deepEqual(
+    standings(results([first, second], [group])).map((r) => r.played),
+    [2, 2],
+  );
+  group.players[1].name = "Jo";
+  first.data.players = [{ name: "Jo" }, { name: "Jo", playerId: group.players[0].id }];
+  assert.equal(withRoster(first.data, group).players[0].playerId, group.players[1].id);
+});

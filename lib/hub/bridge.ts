@@ -71,7 +71,7 @@ function present(user: string | null, shelf: Shelf) {
   update({
     ready: true,
     groups: shelf.groups,
-    sessions: results(shelf.sessions),
+    sessions: results(shelf.sessions, shelf.groups),
     pending: shelf.pending.length,
   });
 }
