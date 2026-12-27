@@ -1,0 +1,76 @@
+"use client";
+
+import { signOut, sync } from "@/lib/hub/bridge";
+import { useHub } from "@/lib/hub/useHub";
+import SignIn from "./SignIn";
+import { useAction } from "./useAction";
+
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+export default function Account() {
+  const hub = useHub();
+  const syncing = useAction();
+  const leaving = useAction();
+  const saved = `${count(hub.groups.length, "group")} and ${count(hub.sessions.length, "finished game")}`;
+  if (!hub.userId)
+    return (
+      <>
+        <h1>Account</h1>
+        <section className="hub-panel">
+          <h2>You’re playing as a guest</h2>
+          <p>
+            {saved} saved in this browser. You can keep playing without an account. Sign in to share a
+            group or use another device.
+          </p>
+        </section>
+        <SignIn />
+      </>
+    );
+  return (
+    <>
+      <h1>Account</h1>
+      <section className="hub-panel">
+        <h2>Signed in</h2>
+        <p className="hub-email">{hub.email}</p>
+        <p role="status">
+          {hub.syncing
+            ? "Syncing…"
+            : hub.pending
+              ? `${count(hub.pending, "change")} waiting to sync. They’re safe in this browser.`
+              : `${saved}, all synced.`}
+        </p>
+        <p>Everything you save in this browser syncs automatically.</p>
+        <button
+          type="button"
+          className="hub-btn"
+          disabled={syncing.busy || hub.syncing}
+          onClick={() => syncing.run(sync)}
+        >
+          {syncing.busy || hub.syncing ? "Syncing…" : "Sync now"}
+        </button>
+        {syncing.error && syncing.error !== hub.issue && (
+          <p className="hub-error" role="alert">
+            {syncing.error}
+          </p>
+        )}
+      </section>
+      <section className="hub-panel">
+        <h2>Sign out</h2>
+        <p>
+          This browser goes back to an empty guest library. Your groups and games return when you sign
+          in again.
+          {hub.pending > 0 &&
+            " Changes that haven’t synced stay in this browser until you do."}
+        </p>
+        <button type="button" className="hub-btn" data-quiet disabled={leaving.busy} onClick={() => leaving.run(signOut)}>
+          Sign out
+        </button>
+        {leaving.error && (
+          <p className="hub-error" role="alert">
+            {leaving.error}
+          </p>
+        )}
+      </section>
+    </>
+  );
+}

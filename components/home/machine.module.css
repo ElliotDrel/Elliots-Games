@@ -1,0 +1,318 @@
+/* The capsule machine. --u is one unit of its 356-unit width, so it scales as one piece. */
+.machine {
+  display: grid;
+  gap: 18px;
+  padding: 44px 0 12px;
+}
+.machine .intro .heading {
+  font-size: clamp(1.6rem, 7.4vw, 2.5rem);
+}
+.machine .intro p {
+  max-width: 36ch;
+  margin-top: 10px;
+  font-size: 1.1rem;
+}
+.stand {
+  position: relative;
+  container-type: inline-size;
+  scroll-margin: 12px;
+}
+.cabinet {
+  --u: min(1px, 100cqi / 356);
+  width: calc(356 * var(--u));
+  margin: auto;
+}
+.dome {
+  position: relative;
+  height: calc(270 * var(--u));
+  margin: 0 calc(8 * var(--u));
+  overflow: hidden;
+  border: calc(9 * var(--u)) solid #fff;
+  border-radius: calc(150 * var(--u)) calc(150 * var(--u)) 8px 8px;
+  outline: calc(4 * var(--u)) solid #1b2350;
+  background: #e4f4f6;
+}
+.ball {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2.5px solid #1b2350;
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%) rotate(var(--tilt));
+  transition: scale 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.ball img {
+  display: block;
+  width: 72%;
+  margin: 2% auto 0;
+}
+.ball::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 0;
+  border-top: 2.5px solid #1b2350;
+  background: var(--capsule);
+}
+.ball[data-out] {
+  filter: grayscale(1);
+  opacity: 0.45;
+  scale: 0.5;
+}
+.dome[data-turning] .ball {
+  animation: tumble 1.2s ease-in-out;
+}
+.dome::after {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 8%;
+  width: 10%;
+  height: 40%;
+  border-radius: 40px;
+  background: #fff;
+  opacity: 0.7;
+  transform: rotate(24deg);
+  pointer-events: none;
+}
+.body {
+  position: relative;
+  height: calc(236 * var(--u));
+  border: calc(4 * var(--u)) solid #1b2350;
+  border-radius: 8px;
+  background: #d63822;
+  color: #fff;
+  /* Lettering is part of the picture and scales with it. */
+  font-size: max(13.5px, calc(16 * var(--u)));
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow:
+    inset 0 calc(10 * var(--u)) 0 rgb(255 255 255 / 0.22),
+    inset 0 calc(-14 * var(--u)) 0 rgb(0 0 0 / 0.2);
+}
+.body .plate {
+  position: absolute;
+  top: calc(30 * var(--u));
+  left: calc(16 * var(--u));
+  width: calc(150 * var(--u));
+  padding: calc(11 * var(--u)) 4px;
+  border: calc(4 * var(--u)) solid #1b2350;
+  border-radius: 5px;
+  background: #ffc22e;
+  color: #1b2350;
+  font: 400 1em / 1.2 var(--display);
+  transform: rotate(-3deg);
+}
+.crank {
+  position: absolute;
+  top: calc(26 * var(--u));
+  right: calc(30 * var(--u));
+  width: calc(128 * var(--u));
+  height: calc(128 * var(--u));
+  padding: 0;
+  border: calc(4 * var(--u)) solid #1b2350;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 calc(6 * var(--u)) 0 rgb(0 0 0 / 0.3);
+}
+.crank svg {
+  display: block;
+  width: 88%;
+  margin: auto;
+  transform: rotate(calc(var(--turns) * 360deg));
+  transition: transform 0.9s cubic-bezier(0.5, 0, 0.3, 1.2);
+}
+.crank:active {
+  translate: 0 3px;
+}
+.body .hint {
+  position: absolute;
+  right: calc(18 * var(--u));
+  bottom: calc(24 * var(--u));
+  width: calc(152 * var(--u));
+}
+.slot {
+  position: absolute;
+  bottom: calc(26 * var(--u));
+  left: calc(26 * var(--u));
+  width: calc(130 * var(--u));
+  height: calc(78 * var(--u));
+  overflow: hidden;
+  border-radius: calc(40 * var(--u)) calc(40 * var(--u)) 5px 5px;
+  background: #1b2350;
+}
+.machine [data-capsule="manic-minute"] {
+  --capsule: #ffc22e;
+}
+.machine [data-capsule="mafia"] {
+  --capsule: #f0603f;
+}
+.machine [data-capsule="night-shift"] {
+  --capsule: #6d8fe8;
+}
+.machine [data-capsule="paircast"] {
+  --capsule: #3fb89a;
+}
+.capsule {
+  position: absolute;
+  bottom: 4px;
+  left: 25%;
+  height: 84%;
+  aspect-ratio: 1;
+  border: calc(4 * var(--u)) solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(#fff 50%, var(--capsule) 50%);
+  animation: fall 0.55s cubic-bezier(0.4, 0, 0.6, 1);
+}
+.legs {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 calc(28 * var(--u));
+}
+.legs i {
+  width: calc(44 * var(--u));
+  height: calc(16 * var(--u));
+  background: #1b2350;
+}
+
+/* What dropped, dressed as that game's box */
+.prize {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 6px 16px;
+  max-width: 460px;
+  margin: auto;
+  padding: 18px 16px 25px;
+  border-radius: 5px;
+  background: var(--box);
+  color: var(--label);
+  box-shadow:
+    inset 0 -9px 0 rgb(0 0 0 / 0.2),
+    inset 0 5px 0 rgb(255 255 255 / 0.22),
+    0 5px 0 -1px rgb(20 40 70 / 0.35);
+}
+.prize > :not(.choices) {
+  animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.result {
+  position: relative;
+  scroll-margin: 16px;
+}
+.prize img {
+  width: 96px;
+  height: 96px;
+  padding: 8px;
+  border: 3px solid #1b2350;
+  border-radius: 50%;
+  background: linear-gradient(#fff 50%, var(--capsule) 50%);
+}
+.machine .prize h3 {
+  margin: 0;
+  font-family: var(--lettering);
+  font-size: calc(var(--size) * 0.95);
+  font-weight: 400;
+  line-height: 1;
+}
+.machine .prize p {
+  margin-top: 8px;
+  line-height: 1.35;
+}
+.prize p span {
+  display: block;
+}
+.choices {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.machine .again {
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 3px solid var(--label);
+  border-radius: 6px;
+  background: none;
+  font-weight: 800;
+}
+.machine .choices :focus-visible {
+  outline-color: var(--label);
+  outline-offset: 2px;
+}
+.machine [aria-disabled="true"] {
+  cursor: default;
+}
+@keyframes tumble {
+  25% {
+    transform: translate(calc(-50% + var(--ax)), calc(-50% + var(--ay))) rotate(160deg);
+  }
+  55% {
+    transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) rotate(290deg);
+  }
+  80% {
+    transform: translate(-50%, -50%) rotate(calc(360deg + var(--tilt)));
+  }
+  88% {
+    transform: translate(-50%, -62%) rotate(calc(360deg + var(--tilt)));
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(calc(360deg + var(--tilt)));
+  }
+}
+@keyframes fall {
+  0% {
+    transform: translateY(-130%);
+  }
+  60% {
+    transform: none;
+  }
+  78% {
+    transform: translateY(-20%) rotate(20deg);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@media (min-width: 900px) {
+  .machine {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1.05fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 24px 70px;
+    padding: 72px 0 40px;
+  }
+  .intro {
+    align-self: end;
+  }
+  .stand {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+  .prize {
+    margin: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crank svg {
+    transition: none;
+  }
+  .ball {
+    transition: none;
+  }
+  .dome[data-turning] .ball,
+  .capsule,
+  .prize > :not(.choices) {
+    animation: none;
+  }
+}
+@media (scripting: none) {
+  .machine {
+    display: none;
+  }
+}
