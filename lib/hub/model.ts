@@ -142,37 +142,44 @@ export function enqueue(shelf: Shelf, change: Change) {
 
 // A single Paircast match can be saved by several seats. Keep each personal
 // copy but count the match only once inside the same shared group.
-export function results(sessions: Result[]) {
-  const seen = new Set<string>();
-  return [...sessions]
-    .sort((a, b) => b.data.endedAt - a.data.endedAt)
-    .filter((s) => {
-      if (!s.groupId || !s.data.matchId) return true;
-      const key = JSON.stringify([
-        s.groupId,
-        s.data.game,
-        s.data.matchId,
-        s.data.startedAt,
-        s.data.endedAt,
-        s.data.players,
-        s.data.events,
-      ]);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+export function results(sessions: Result[], groups: Group[] = []): Result[] {
+  const unique = new Map<string, Result>();
+  const byGroup = new Map(groups.map((g) => [g.id, g]));
+  for (const result of sessions) {
+    const { groupId, data } = result;
+    const group = groupId && byGroup.get(groupId);
+    const merged = group ? { ...result, data: withRoster(data, group) } : result;
+    // The board, outcomes and events are the same for all phones. Locally
+    // attached roster IDs can differ when one device has not synced yet.
+    const key =
+      groupId && data.matchId
+        ? JSON.stringify([
+            groupId,
+            data.game,
+            data.matchId,
+            data.startedAt,
+            data.endedAt,
+            data.players.map((p) => [p.name, p.team, p.role, p.score, p.won]),
+            data.events.map((e) => [e.at, e.label, e.detail]),
+          ])
+        : result.id;
+    const previous = unique.get(key);
+    const linked = (row: Result) => row.data.players.filter((p) => p.playerId).length;
+    if (!previous || linked(merged) > linked(previous)) unique.set(key, merged);
+  }
+  return Array.from(unique.values()).sort((a, b) => b.data.endedAt - a.data.endedAt);
 }
 
 // Matching the selected roster is local to one group. It never links an
 // account; only another member's approval can do that.
 export function withRoster(data: Match, group: Group): Match {
-  const available = [...group.players];
+  const reserved = new Set(data.players.map((p) => p.playerId));
+  const available = group.players.filter((player) => !reserved.has(player.id));
   return {
     ...data,
     players: data.players.map((p) => {
-      const index = available.findIndex((player) =>
-        p.playerId ? player.id === p.playerId : player.name === p.name,
-      );
+      if (p.playerId) return p;
+      const index = available.findIndex((player) => player.name === p.name);
       if (index < 0) return p;
       const [seat] = available.splice(index, 1);
       return { ...p, playerId: seat.id };
