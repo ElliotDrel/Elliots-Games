@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { type Game, gameNames } from "@/lib/hub/model";
+import { configured } from "@/lib/hub/bridge";
 import { useHub } from "@/lib/hub/useHub";
 import { matchLink } from "./links";
 import "./bar.css";
@@ -10,7 +11,7 @@ import "./bar.css";
 // Both strips sit in the page flow, so they never cover a game's own controls.
 // bar.css removes them during a live round.
 function Bar({ game, children }: { game: Game; children: ReactNode }) {
-  const { lastSaved, issue, resultNotice } = useHub();
+  const { lastSaved, issue, resultNotice, userId } = useHub();
   return (
     <>
       <nav className="game-bar" data-game={game} aria-label="Elliot’s games">
@@ -39,7 +40,7 @@ function Bar({ game, children }: { game: Game; children: ReactNode }) {
         <aside className="game-after" data-game={game} aria-label="Last game">
           <p>
             {gameNames[game]} saved. Step through it
-            {issue || resultNotice ? "." : ", or invite your group."}
+            {issue || resultNotice || !(configured || userId) ? "." : ", or invite your group."}
             {resultNotice && ` ${resultNotice}`}
           </p>
           <a className="game-bar-result" href={matchLink(lastSaved)}>

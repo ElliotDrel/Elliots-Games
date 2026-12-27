@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { configured } from "@/lib/hub/bridge";
 import { type Game, gameNames } from "@/lib/hub/model";
 import { useHub } from "@/lib/hub/useHub";
 import { duration, games } from "./format";
@@ -25,10 +26,12 @@ export default function History() {
           <p>
             {userId
               ? "It may belong to a group you’ve left, or it hasn’t finished syncing."
-              : "It may be saved in your account or on another device."}
+              : configured
+                ? "It may be saved in your account or on another device."
+                : "It isn’t saved on this device."}
           </p>
-          <a className="hub-btn" href={userId ? "/history" : "/settings"}>
-            {userId ? "See your history" : "Sign in"}
+          <a className="hub-btn" href={userId || !configured ? "/history" : "/settings"}>
+            {userId || !configured ? "See your history" : "Sign in"}
           </a>
         </section>
       </>

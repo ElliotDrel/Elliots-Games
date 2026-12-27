@@ -18,13 +18,20 @@ import {
   validMatch,
   withRoster,
 } from "./model";
+import { retryResults, stageResult } from "./backup";
 import { cachedAccountId, gameAccount } from "./scope";
 import { transact } from "./storage";
 import { type Rpc, reconcile } from "./sync";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const configured = Boolean(url && key);
+// Paircast needs Supabase even when this installation has no login providers.
+const methods = (process.env.NEXT_PUBLIC_GAME_SIGN_IN_METHODS ?? "")
+  .split(",")
+  .map((s) => s.trim());
+export const googleEnabled = Boolean(url && key && methods.includes("google"));
+export const emailEnabled = Boolean(url && key && methods.includes("email"));
+export const configured = googleEnabled || emailEnabled;
 let client: SupabaseClient | undefined;
 function account() {
   if (!url || !key) throw new Error("Cloud features are not configured on this installation.");
@@ -162,8 +169,12 @@ export function startHub() {
     await changing;
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "visible") {
+        refresh();
+        if (gameAccount !== undefined && checkGameAccount()) retryResults(recordMatch);
+      }
     });
+    if (gameAccount !== undefined && checkGameAccount()) retryResults(recordMatch);
     refresh();
   })().catch((error) => {
     report(error);
@@ -286,6 +297,9 @@ export async function recordMatch(match: Match) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
     match = replayData(match);
+    // Mafia has a separate queue because the displayed winner can be revised
+    // before the final result is committed.
+    const release = match.game === "mafia" ? undefined : stageResult(match);
     let saved = false;
     let missingGroup = false;
     const target = new URLSearchParams(location.search).get("group");
@@ -305,6 +319,7 @@ export async function recordMatch(match: Match) {
       });
       saved = true;
     });
+    release?.();
     if (saved)
       update({
         lastSaved: match.id,
@@ -352,6 +367,9 @@ function returnUrl() {
   return page.href;
 }
 export async function signIn(email?: string) {
+  if (email !== undefined ? !emailEnabled : !googleEnabled)
+    throw new Error("That sign-in method is unavailable.");
+  if (email !== undefined && !email.trim()) throw new Error("Enter an email address.");
   const sdk = account();
   const { error } = email
     ? await sdk.auth.signInWithOtp({

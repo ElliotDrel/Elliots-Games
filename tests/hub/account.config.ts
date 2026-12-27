@@ -15,6 +15,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: baseURL,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-only",
+      NEXT_PUBLIC_GAME_SIGN_IN_METHODS: "email,google",
     },
   },
 });

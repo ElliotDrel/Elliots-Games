@@ -17,6 +17,8 @@ type Props = {
 	config: Config;
 	progress: string;
 	advance: (next: string) => void;
+	final: boolean;
+	finish: () => void;
 	home: () => void;
 	rematch: () => void;
 	setup: () => void;
@@ -45,7 +47,19 @@ const winCheck = "Narrator: check for a winner. No Mafia left, or Mafia equal to
 const encode = ({ phase, round, mode, index, extra, paused }: State) =>
 	[phase, round, mode, index, extra, paused ? 1 : 0].join(":");
 
-export default function Play({ config, progress, advance, home, rematch, setup, newGame, settings, audio }: Props) {
+export default function Play({
+	config,
+	progress,
+	advance,
+	final,
+	finish,
+	home,
+	rematch,
+	setup,
+	newGame,
+	settings,
+	audio,
+}: Props) {
 	const state = parse(progress, config.auto);
 	const { phase, round, mode, index, extra, paused } = state;
 	const speak = mode !== "s";
@@ -257,9 +271,18 @@ export default function Play({ config, progress, advance, home, rematch, setup, 
 					<button type="button" className="secondary" onClick={setup}>
 						Change setup
 					</button>
-					<button type="button" className="link" onClick={() => go({ phase: "end", index, paused, extra: from })}>
-						Change winner
+					{/* Stays in place once used, so a second tap cannot land on Home. */}
+					<button type="button" className="secondary" disabled={final} onClick={finish}>
+						{final ? "Winner is final" : "Save result"}
 					</button>
+					{!final && (
+						<>
+							<p className="play-tip">You can change the winner until you save or leave this screen.</p>
+							<button type="button" className="link" onClick={() => go({ phase: "end", index, paused, extra: from })}>
+								Change winner
+							</button>
+						</>
+					)}
 					<button type="button" className="link" onClick={home}>
 						Home
 					</button>

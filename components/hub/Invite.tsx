@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { invite } from "@/lib/hub/bridge";
+import { configured, invite } from "@/lib/hub/bridge";
 import type { Group } from "@/lib/hub/model";
 import { useHub } from "@/lib/hub/useHub";
 import { useAction } from "./useAction";
@@ -11,6 +11,7 @@ export default function Invite({ group }: { group: Group }) {
   const { busy, error, run } = useAction();
   const [link, setLink] = useState<{ url: string; code: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  if (!userId && !configured) return null;
   if (!userId)
     return (
       <p>

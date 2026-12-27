@@ -1,6 +1,6 @@
 "use client";
 
-import { signOut, sync } from "@/lib/hub/bridge";
+import { configured, signOut, sync } from "@/lib/hub/bridge";
 import { useHub } from "@/lib/hub/useHub";
 import SignIn from "./SignIn";
 import { useAction } from "./useAction";
@@ -19,11 +19,12 @@ export default function Account() {
         <section className="hub-panel">
           <h2>You’re playing as a guest</h2>
           <p>
-            {saved} saved in this browser. You can keep playing without an account. Sign in to share a
-            group or use another device.
+            {configured
+              ? `${saved} saved in this browser. You can keep playing without an account. Sign in to share a group or use another device.`
+              : `${saved} saved on this device. Sharing groups and using another device aren’t available right now.`}
           </p>
         </section>
-        <SignIn />
+        {configured && <SignIn />}
       </>
     );
   return (

@@ -3,8 +3,18 @@ import { type AudioSettings, defaultAudio } from "./audio";
 import { type Card, type Config, cards, defaults, setRole } from "./game";
 
 import type { History } from "./history";
+import { kept } from "./pending";
 
-type Session = { history?: History; config: Config; deck: Card[]; index: number; progress: string; activity: number };
+type Session = {
+	history?: History;
+	config: Config;
+	deck: Card[];
+	index: number;
+	progress: string;
+	activity: number;
+	// The winner is final and on its way to history.
+	final?: boolean;
+};
 export type Save = { session: Session | null; audio: AudioSettings; setup: Config };
 const key = storageKey("mafia-v1");
 export const lifetime = 24 * 60 * 60 * 1000;
@@ -42,8 +52,10 @@ export function read(): Save {
 
 export function persist(saved: Save) {
 	try {
-		const finished = saved.session?.progress.startsWith("win:");
-		localStorage.setItem(key, JSON.stringify({ version: 2, ...saved, session: finished ? null : saved.session }));
+		const { session } = saved;
+		// Without a stored result, the deal is the only copy of this game.
+		const finished = session?.progress.startsWith("win:") && session.history && kept(session.history.id);
+		localStorage.setItem(key, JSON.stringify({ version: 2, ...saved, session: finished ? null : session }));
 	} catch {
 		/* Private storage may be unavailable. Keep playing in memory. */
 	}

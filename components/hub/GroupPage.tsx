@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { addPlayer, approve, claim, removeMember } from "@/lib/hub/bridge";
+import { addPlayer, approve, claim, configured, removeMember } from "@/lib/hub/bridge";
 import { type Group, gameNames } from "@/lib/hub/model";
 import { useHub } from "@/lib/hub/useHub";
 import { games } from "./format";
@@ -226,7 +226,8 @@ function Members({ group }: { group: Group }) {
 }
 
 export default function GroupPage({ group }: { group: Group }) {
-  const sessions = useHub().sessions.filter((s) => s.groupId === group.id);
+  const { sessions: all, userId } = useHub();
+  const sessions = all.filter((s) => s.groupId === group.id);
   return (
     <>
       <h1>{group.name}</h1>
@@ -264,10 +265,12 @@ export default function GroupPage({ group }: { group: Group }) {
             <Standings sessions={sessions} />
           </section>
         )}
-        <section className="hub-panel">
-          <h2>Invite people</h2>
-          <Invite group={group} />
-        </section>
+        {(configured || userId) && (
+          <section className="hub-panel">
+            <h2>Invite people</h2>
+            <Invite group={group} />
+          </section>
+        )}
         <Members group={group} />
       </div>
     </>

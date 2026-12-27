@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { createGroup, joinGroup } from "@/lib/hub/bridge";
+import { configured, createGroup, joinGroup } from "@/lib/hub/bridge";
 import { useHub } from "@/lib/hub/useHub";
 import { listed } from "./format";
 import GroupPage from "./GroupPage";
@@ -109,7 +109,7 @@ function Join({ token }: { token: string }) {
       <>
         <h1>You’re invited to a group</h1>
         <SignIn
-          title="Sign in to join"
+          title={configured ? "Sign in to join" : "Joining isn’t available right now"}
           why="Your invite will be waiting when you come back to this page."
         />
       </>
@@ -174,10 +174,12 @@ export default function Groups() {
           <p>
             {userId
               ? "You may have left it, or it belongs to another account. Ask someone in the group for a new invite."
-              : "It may be saved in your account or on another device."}
+              : configured
+                ? "It may be saved in your account or on another device."
+                : "It isn’t saved on this device."}
           </p>
-          <a className="hub-btn" href={userId ? "/groups" : "/settings"}>
-            {userId ? "See your groups" : "Sign in"}
+          <a className="hub-btn" href={userId || !configured ? "/groups" : "/settings"}>
+            {userId || !configured ? "See your groups" : "Sign in"}
           </a>
         </section>
       </>
@@ -211,7 +213,7 @@ export default function Groups() {
         </ul>
       )}
       <Create />
-      {!userId && (
+      {!userId && configured && (
         <p className="hub-aside">
           Have a group already? <a href="/settings">Sign in</a> to see it here.
         </p>

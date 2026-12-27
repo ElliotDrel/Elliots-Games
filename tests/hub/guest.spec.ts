@@ -80,6 +80,7 @@ test("a group follows the Mafia deal through a town victory and reload", async (
     "Someone was voted out",
     "The game is over",
     "Town wins",
+    "Save result",
   ]) {
     await button(page, action).click();
   }
@@ -167,10 +168,32 @@ test("Night Shift saves both crew votes, robberies and the winning team in group
     }
     await advance("Show what happened");
     await expect(heading(page, `${gallery} ${robbed ? "was robbed" : "is safe"}`)).toBeVisible();
+    if (round === 3) {
+      // Simulate an IndexedDB quota error exactly when the score is submitted.
+      await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, key) {
+          if (this.name === "shelves")
+            throw new DOMException("Storage is full", "QuotaExceededError");
+          return put.call(this, value, key);
+        };
+      });
+    }
     await advance(round === 3 ? "See who won" : /^Pass the lead to /);
   }
 
   await expect(heading(page, "The Guards win the night")).toBeVisible();
+  const staged = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage).filter((key) => key.startsWith("games:result:night-shift")),
+    );
+  await expect.poll(staged).toHaveLength(1);
+  const original = page.url();
+  await page.goto("/night-shift");
+  await expect(button(page, "Play")).toBeVisible();
+  await expect.poll(staged).toHaveLength(1);
+  await page.goto(original);
+  await expect.poll(staged).toHaveLength(0);
   await openResult(page);
   const replay = page.url();
   await page.getByRole("link", { name: "Open Friday Night" }).click();

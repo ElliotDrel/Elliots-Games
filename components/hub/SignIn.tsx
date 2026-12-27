@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { configured, signIn } from "@/lib/hub/bridge";
+import { configured, emailEnabled, googleEnabled, signIn } from "@/lib/hub/bridge";
 import { useAction } from "./useAction";
 
 export default function SignIn({ title = "Sign in", why }: { title?: string; why?: string }) {
@@ -9,13 +9,13 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
   const { busy, error, run } = useAction();
-  if (!configured)
+  if (!configured || (!googleEnabled && !emailEnabled))
     return (
       <section className="hub-panel">
         <h2>{title}</h2>
         <p>
-          Accounts aren’t set up on this copy of the site. Your groups and games are still saved in
-          this browser.
+          Sign-in isn’t available right now. You can still play as a guest. Your groups and history
+          stay on this device, and sharing with others isn’t available.
         </p>
       </section>
     );
@@ -38,32 +38,43 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
         </div>
       ) : (
         <>
-          <button type="button" className="hub-btn" disabled={busy} onClick={() => run(() => signIn())}>
-            Continue with Google
-          </button>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              const to = email.trim();
-              if (to) void run(() => signIn(to)).then((ok) => ok && setSent(to));
-            }}
-          >
-            <label htmlFor={id}>Or get a sign-in link by email</label>
-            <div className="hub-inline">
-              <input
-                id={id}
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="you@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-              <button type="submit" className="hub-btn" data-quiet disabled={busy}>
-                {busy ? "Sending…" : "Email me a link"}
-              </button>
-            </div>
-          </form>
+          {googleEnabled && (
+            <button
+              type="button"
+              className="hub-btn"
+              disabled={busy}
+              onClick={() => run(() => signIn())}
+            >
+              Continue with Google
+            </button>
+          )}
+          {emailEnabled && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const to = email.trim();
+                if (to) void run(() => signIn(to)).then((ok) => ok && setSent(to));
+              }}
+            >
+              <label htmlFor={id}>
+                {googleEnabled ? "Or get a sign-in link by email" : "Get a sign-in link by email"}
+              </label>
+              <div className="hub-inline">
+                <input
+                  id={id}
+                  type="email"
+                  autoComplete="email"
+                  required
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <button type="submit" className="hub-btn" data-quiet disabled={busy}>
+                  {busy ? "Sending…" : "Email me a link"}
+                </button>
+              </div>
+            </form>
+          )}
         </>
       )}
       {error && (

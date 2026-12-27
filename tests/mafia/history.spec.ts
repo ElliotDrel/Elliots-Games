@@ -1,6 +1,54 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { cards, defaults } from "../../games/mafia/game";
 import { begin, eventTime, result, transition } from "../../games/mafia/history";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const queued = (page: Page) =>
+	page.evaluate(() =>
+		Object.keys(localStorage)
+			.filter((key) => key.startsWith("mafia-pending-v1"))
+			.map((key) => JSON.parse(localStorage.getItem(key) ?? "null")),
+	);
+// What the group's history actually holds, read past the page's own state.
+const recorded = (page: Page) =>
+	page.evaluate(
+		() =>
+			new Promise<NonNullable<ReturnType<typeof result>>[]>((resolve, reject) => {
+				const open = indexedDB.open("elliot-games-v1", 1);
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const read = open.result.transaction("shelves").objectStore("shelves").get("guest");
+					read.onerror = () => reject(read.error);
+					read.onsuccess = () => {
+						open.result.close();
+						resolve((read.result?.sessions ?? []).map((s: { data: unknown }) => s.data));
+					};
+				};
+			}),
+	);
+async function setUp(page: Page) {
+	await page.goto("/groups");
+	await page.getByLabel("Group name").fill("Friday Night");
+	await page.getByLabel("Who’s in it?").fill("Alex, Bea, Cal, Dee, Eve");
+	await button(page, "Create group").click();
+	await page.getByRole("link", { name: "Mafia", exact: true }).click();
+	const home = page.url();
+	await button(page, "Play").click();
+	await expect(button(page, "5 players, type a number")).toBeVisible();
+	return home;
+}
+async function playTo(page: Page, winner: string) {
+	for (let seat = 1; seat <= 5; seat++) {
+		await page.getByRole("button", { name: /Hold to reveal/ }).press("Space");
+		await button(page, seat === 5 ? "Start game" : "Next Player").click();
+	}
+	await button(page, "End game").click();
+	await button(page, `${winner} wins`).click();
+	await expect(button(page, "Change winner")).toBeVisible();
+}
+const winners = (match: NonNullable<ReturnType<typeof result>>) => [
+	...new Set(match.players.filter((player) => player.won).map((player) => player.team)),
+];
 
 test("no report during play, stable ID on correction, new ID on rematch", () => {
 	const history = begin(["A", "B"], defaults, 100);
@@ -36,23 +84,137 @@ test("a clock rollback cannot reverse the replay or put victory before a saved t
 	expect(match?.endedAt).toBe(300);
 });
 
+test("a corrected winner reaches group history once, with the reconsideration in its replay", async ({ page }) => {
+	const home = await setUp(page);
+	await button(page, "Deal Cards").click();
+	await playTo(page, "Town");
+	const [first] = await queued(page);
+	expect(winners(first)).toEqual(["Town"]);
+
+	// Neither unlocking this phone nor a second tab may save a winner that can still change.
+	const wake = () => document.dispatchEvent(new Event("visibilitychange"));
+	await page.evaluate(wake);
+	const other = await page.context().newPage();
+	await other.goto(home);
+	await expect(button(other, "Play")).toBeVisible();
+	await other.evaluate(wake);
+	await button(page, "Sound").click();
+	await button(page, "Back").click();
+	expect(await recorded(page)).toEqual([]);
+
+	await button(page, "Change winner").click();
+	expect(await queued(page)).toEqual([]);
+	await page.evaluate(wake);
+	await other.evaluate(wake);
+	expect(await recorded(page)).toEqual([]);
+	await button(page, "Mafia wins").click();
+	expect(await recorded(page)).toEqual([]);
+	await button(page, "Save result").click();
+	await expect(button(page, "Winner is final")).toBeDisabled();
+	await expect(button(page, "Change winner")).toHaveCount(0);
+	await expect.poll(() => queued(page)).toHaveLength(0);
+	await other.close();
+
+	const matches = await recorded(page);
+	expect(matches).toHaveLength(1);
+	expect(matches[0].id).toBe(first.id);
+	expect(winners(matches[0])).toEqual(["Mafia"]);
+	expect(matches[0].events.map((event) => event.label).slice(-4)).toEqual([
+		"Town wins",
+		"Winner reconsidered",
+		"Winner selection",
+		"Mafia wins",
+	]);
+	await page.getByRole("navigation").getByRole("link", { name: "See results" }).click();
+	// One Mafia against four Town, so history names the only winner.
+	const [winner] = matches[0].players.filter((player) => player.won);
+	await expect(page.getByRole("heading", { name: `${winner.name} won`, exact: true })).toBeVisible();
+	await expect(page.locator(".hub-result li[data-won]")).toHaveText([/Mafia, Won/]);
+	await expect(page.getByRole("heading", { name: "Saved to Friday Night" })).toBeVisible();
+	await page.getByText("Every step", { exact: true }).click();
+	await expect(page.getByRole("button", { name: /Winner reconsidered/ })).toHaveCount(1);
+	await page.goto(`/history${new URL(home).search}`);
+	await expect(page.locator(".hub-games a")).toHaveCount(1);
+	await expect(page.locator(".hub-games a")).toContainText(`${winner.name} won`);
+});
+
+test("leaving the winner screen saves the result, however the table leaves", async ({ page }) => {
+	const home = await setUp(page);
+	const exits: [string, () => Promise<unknown>][] = [
+		["Rematch", () => button(page, "Rematch").click()],
+		["Change setup", () => button(page, "Change setup").click()],
+		["Home", () => button(page, "Home").click()],
+		["browser Back", () => page.goBack()],
+		["the game bar", () => page.getByRole("link", { name: "All games" }).click()],
+		["reload", () => page.reload()],
+		["another address", () => page.goto("/history")],
+	];
+	for (const [index, [name, leave]] of exits.entries()) {
+		await test.step(name, async () => {
+			// A rematch has already dealt the next game.
+			if (index !== 1) {
+				await page.goto(home);
+				await button(page, "Play").click();
+				await button(page, "Deal Cards").click();
+			}
+			await playTo(page, index % 2 ? "Mafia" : "Town");
+			expect(await recorded(page)).toHaveLength(index);
+			await leave();
+			// Some exits are still navigating here, which can interrupt a read.
+			await expect(async () => {
+				expect(await recorded(page)).toHaveLength(index + 1);
+				expect(await queued(page)).toEqual([]);
+			}).toPass({ timeout: 8500 });
+		});
+	}
+	expect(new Set((await recorded(page)).map((match) => match.id)).size).toBe(exits.length);
+
+	// A phone that kills the tab outright still has the winner for the next visit.
+	await page.goto(home);
+	await button(page, "Play").click();
+	await button(page, "Deal Cards").click();
+	await playTo(page, "Town");
+	const next = await page.context().newPage();
+	await next.goto(home);
+	await expect(button(next, "Play")).toBeVisible();
+	expect(await recorded(next)).toHaveLength(exits.length);
+	const devtools = await page.context().newCDPSession(page);
+	void devtools.send("Page.crash").catch(() => {});
+	await expect.poll(async () => (await recorded(next)).length).toBe(exits.length + 1);
+	await expect.poll(() => queued(next)).toHaveLength(0);
+});
+
+test("a winner that cannot be queued stays with its deal and is still saved once", async ({ page }) => {
+	const home = await setUp(page);
+	await button(page, "Deal Cards").click();
+	const quota = () => {
+		const { setItem } = Storage.prototype;
+		Storage.prototype.setItem = function (key, value) {
+			if (key.startsWith("mafia-pending-v1")) throw new DOMException("Test quota exceeded", "QuotaExceededError");
+			setItem.call(this, key, value);
+		};
+		// Rule out a save on the way out, leaving only the deal on disk.
+		for (const event of ["beforeunload", "pagehide"])
+			window.addEventListener(event, (e) => e.stopImmediatePropagation(), true);
+	};
+	await page.evaluate(quota);
+	await playTo(page, "Town");
+	await button(page, "Change winner").click();
+	await button(page, "Mafia wins").click();
+	expect(await queued(page)).toEqual([]);
+	await page.goto(home);
+	await expect(button(page, "Play")).toBeVisible();
+	await expect(button(page, "Resume game")).toHaveCount(0);
+	await expect.poll(async () => (await recorded(page)).map(winners)).toEqual([["Mafia"]]);
+	await page.reload();
+	await expect(button(page, "Play")).toBeVisible();
+	expect(await recorded(page)).toHaveLength(1);
+});
+
 test("failed Mafia saves survive a rematch and retry only in the original group", async ({ page }) => {
-	const button = (name: string) => page.getByRole("button", { name, exact: true });
-	const queued = () =>
-		page.evaluate(() =>
-			Object.keys(localStorage)
-				.filter((key) => key.startsWith("mafia-pending-v1"))
-				.map((key) => JSON.parse(localStorage.getItem(key) ?? "null")),
-		);
-	await page.goto("/groups");
-	await page.getByLabel("Group name").fill("Friday Night");
-	await page.getByLabel("Who’s in it?").fill("Alex, Bea, Cal, Dee, Eve");
-	await button("Create group").click();
-	await page.getByRole("link", { name: "Mafia", exact: true }).click();
-	await button("Play").click();
-	await expect(button("5 players, type a number")).toBeVisible();
+	await setUp(page);
 	const setup = page.url();
-	await button("Deal Cards").click();
+	await button(page, "Deal Cards").click();
 
 	// Block only the hub's writes. Keep the failure across a refresh, then recover on foreground.
 	function failWrites() {
@@ -69,18 +231,14 @@ test("failed Mafia saves survive a rematch and retry only in the original group"
 	await page.addInitScript(failWrites);
 	await page.clock.setFixedTime(Date.now() - 3600000);
 	for (const [index, winner] of ["Town", "Mafia"].entries()) {
-		for (let seat = 1; seat <= 5; seat++) {
-			await page.getByRole("button", { name: /Hold to reveal/ }).press("Space");
-			await button(seat === 5 ? "Start game" : "Next Player").click();
-		}
-		await button("End game").click();
-		expect(await queued()).toHaveLength(index);
-		await button(`${winner} wins`).click();
+		expect(await queued(page)).toHaveLength(index);
+		await playTo(page, winner);
+		await button(page, "Save result").click();
 		await expect(page.getByRole("alert").filter({ hasText: "Mafia saved this replay" })).toBeVisible();
-		await expect.poll(queued).toHaveLength(index + 1);
-		if (!index) await button("Rematch").click();
+		await expect.poll(() => queued(page)).toHaveLength(index + 1);
+		if (!index) await button(page, "Rematch").click();
 	}
-	const saved: NonNullable<ReturnType<typeof result>>[] = await queued();
+	const saved: NonNullable<ReturnType<typeof result>>[] = await queued(page);
 	expect(saved[0].id).not.toBe(saved[1].id);
 	for (const game of saved) {
 		expect(game.events[0].at).toBe(game.startedAt);
@@ -88,22 +246,22 @@ test("failed Mafia saves survive a rematch and retry only in the original group"
 		expect(game.events.every((event) => event.at >= game.startedAt)).toBe(true);
 	}
 	await page.goto("/mafia/home");
-	await expect(button("Play")).toBeVisible();
-	expect(await queued()).toHaveLength(2);
+	await expect(button(page, "Play")).toBeVisible();
+	expect(await queued(page)).toHaveLength(2);
 	await page.goto("/history");
 	await expect(page.getByRole("heading", { name: "Nothing played yet" })).toBeVisible();
 	await page.goto(setup);
 	const warning = page.getByRole("alert").filter({ hasText: "Mafia saved this replay" });
 	await expect(warning).toBeVisible();
-	expect(await queued()).toHaveLength(2);
+	expect(await queued(page)).toHaveLength(2);
 	await page.evaluate(() => {
 		sessionStorage.removeItem("full");
 		document.dispatchEvent(new Event("visibilitychange"));
 	});
-	await expect.poll(queued).toHaveLength(0);
+	await expect.poll(() => queued(page)).toHaveLength(0);
 	await expect(warning).toHaveCount(0);
 	await page.reload();
-	await expect(button("5 players, type a number")).toBeVisible();
+	await expect(button(page, "5 players, type a number")).toBeVisible();
 	await page.goto(`/history${new URL(setup).search}`);
 	await expect(page.getByRole("heading", { name: "Friday Night history" })).toBeVisible();
 	const matches = page.locator(".hub-games a");
