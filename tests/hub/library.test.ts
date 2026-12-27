@@ -175,3 +175,28 @@ for (const code of ["23514", "22P05"])
     assert.deepEqual(saved.sessions, [large, other]);
     assert.equal(saved.pending.length, 1);
   });
+
+test("matching names retain separate standings through seat changes and account claims", async () => {
+  const { withRoster } = await import("../../lib/hub/model");
+  const group = newGroup("Table", ["Jo", "Jo"]);
+  const first = play();
+  first.groupId = group.id;
+  first.data.players = [
+    { name: "Jo", won: true },
+    { name: "Jo", won: false },
+  ];
+  assert.equal(standings([first]).length, 2);
+  first.data = withRoster(first.data, group);
+  group.players[0].userId = "approved";
+  const second = play();
+  second.groupId = group.id;
+  second.data.players = [...first.data.players].reverse();
+  const rows = standings([first, second]);
+  assert.deepEqual(
+    rows.map((r) => [r.played, r.wins]),
+    [
+      [2, 2],
+      [2, 0],
+    ],
+  );
+});

@@ -25,6 +25,7 @@ export interface Match {
   startedAt: number;
   endedAt: number;
   players: {
+    playerId?: string;
     name: string;
     score?: number;
     won?: boolean;
@@ -91,6 +92,7 @@ export function validMatch(m: Match) {
         (p) =>
           p &&
           text(p.name) &&
+          optionalText(p.playerId) &&
           optionalText(p.team) &&
           optionalText(p.role) &&
           (p.score === undefined || Number.isFinite(p.score)) &&
@@ -161,20 +163,44 @@ export function results(sessions: Result[]) {
     });
 }
 
+// Matching the selected roster is local to one group. It never links an
+// account; only another member's approval can do that.
+export function withRoster(data: Match, group: Group): Match {
+  const available = [...group.players];
+  return {
+    ...data,
+    players: data.players.map((p) => {
+      const index = available.findIndex((player) =>
+        p.playerId ? player.id === p.playerId : player.name === p.name,
+      );
+      if (index < 0) return p;
+      const [seat] = available.splice(index, 1);
+      return { ...p, playerId: seat.id };
+    }),
+  };
+}
+
 export function standings(sessions: Result[], game?: Game) {
   const rows = new Map<
     string,
-    { name: string; played: number; wins: number; scored: number; points: number }
+    { id: string; name: string; played: number; wins: number; scored: number; points: number }
   >();
-  for (const { data } of results(sessions)) {
+  for (const { data, groupId } of results(sessions)) {
     if (game && data.game !== game) continue;
+    const occurrences = new Map<string, number>();
     for (const p of data.players) {
-      const row = rows.get(p.name) ?? { name: p.name, played: 0, wins: 0, scored: 0, points: 0 };
+      const count = occurrences.get(p.name) ?? 0;
+      occurrences.set(p.name, count + 1);
+      const id = JSON.stringify([
+        groupId,
+        p.playerId ? ["player", p.playerId] : ["guest", p.name, count],
+      ]);
+      const row = rows.get(id) ?? { id, name: p.name, played: 0, wins: 0, scored: 0, points: 0 };
       row.played++;
       if (p.won !== undefined) row.scored++;
       if (p.won) row.wins++;
       if (game) row.points += p.score ?? 0;
-      rows.set(p.name, row);
+      rows.set(id, row);
     }
   }
   return [...rows.values()].sort(
