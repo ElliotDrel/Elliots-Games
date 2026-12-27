@@ -1,0 +1,176 @@
+import "fake-indexeddb/auto";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  empty,
+  enqueue,
+  type Match,
+  newGroup,
+  type Result,
+  results,
+  standings,
+  validMatch,
+} from "../../lib/hub/model";
+import { transact } from "../../lib/hub/storage";
+import { type Rpc, reconcile } from "../../lib/hub/sync";
+
+function play(): Result {
+  const id = crypto.randomUUID();
+  return {
+    id,
+    groupId: null,
+    ownerId: null,
+    data: {
+      id,
+      game: "mafia",
+      startedAt: 1,
+      endedAt: 3000,
+      players: [{ name: "Alex", won: true, role: "Doctor" }],
+      events: Array.from({ length: 60 }, (_, i) => ({
+        at: i + 1,
+        label: "Vote",
+        detail: String(i),
+      })),
+    },
+  };
+}
+
+test("guest groups and complete timeline move once, account shelves stay separate", async () => {
+  const game = play();
+  const group = newGroup(" Friday ", ["Alex", "Ben"]);
+  await transact(null, (s) => {
+    enqueue(s, { kind: "create", group });
+    enqueue(s, { kind: "save", result: game });
+    enqueue(s, { kind: "assign", id: game.id, groupId: group.id });
+  });
+  const [a, b] = await Promise.all(["a", "b"].map((id) => transact(id, undefined, true)));
+  assert.deepEqual(await transact(null), empty());
+  assert.deepEqual(b, empty());
+  assert.equal(a.groups[0].name, "Friday");
+  assert.equal(a.sessions[0].groupId, group.id);
+  assert.equal(a.sessions[0].ownerId, "a");
+  assert.deepEqual(a.sessions[0].data.events, game.data.events);
+  assert.equal(a.pending.length, 3);
+  assert.deepEqual(await transact("a", undefined, true), a);
+});
+
+test("concurrent tabs don't overwrite one another, failed edits are atomic", async () => {
+  await Promise.all(
+    Array.from({ length: 8 }, (_, i) =>
+      transact("shared", (s) => enqueue(s, { kind: "create", group: newGroup(String(i), []) })),
+    ),
+  );
+  await assert.rejects(
+    transact("shared", (s) => {
+      s.groups = [];
+      newGroup(" ", []);
+    }),
+  );
+  assert.equal((await transact("shared")).groups.length, 8);
+});
+
+test("network loss preserves the queue; sync keeps late edits and excludes malformed records", async () => {
+  const user = "offline";
+  const game = play();
+  await transact(user, (s) => enqueue(s, { kind: "save", result: game }));
+  await assert.rejects(
+    reconcile(user, async () => {
+      throw new Error("offline");
+    }),
+  );
+  assert.equal((await transact(user)).pending.length, 1);
+  const calls: string[] = [];
+  const fake: Rpc = async (name) => {
+    calls.push(name);
+    if (name === "hub_snapshot") {
+      await transact(user, (s) => enqueue(s, { kind: "create", group: newGroup("Late", []) }));
+      return { groups: [], sessions: [game, { id: "bad", data: {} }] };
+    }
+  };
+  const synced = await reconcile(user, fake);
+  assert.deepEqual(calls, ["hub_save", "hub_snapshot"]);
+  assert.equal(synced.pending.length, 1);
+  assert.equal(synced.groups[0].name, "Late");
+  assert.deepEqual(synced.sessions, [game]);
+});
+
+test("a revoked group cannot retain its roster or accidentally receive a later game", async () => {
+  const user = "removed";
+  const game = play();
+  game.groupId = "gone";
+  await transact(user, (s) => enqueue(s, { kind: "save", result: game }));
+  const writes: unknown[] = [];
+  const saved = await reconcile(user, async (name, args) => {
+    if (name === "hub_save") {
+      writes.push(args.p_group);
+      if (args.p_group) throw Object.assign(new Error("Membership required"), { code: "42501" });
+    }
+    return { groups: [], sessions: [{ ...game, groupId: null }] };
+  });
+  assert.deepEqual(writes, ["gone", null]);
+  assert.equal(saved.sessions[0].groupId, null);
+});
+
+test("multiple seats in one match count once per group; rematches still count", () => {
+  const a = play();
+  a.data.matchId = "same";
+  a.groupId = "friends";
+  const b = structuredClone(a);
+  b.id = crypto.randomUUID();
+  const c = play();
+  c.groupId = a.groupId;
+  const history = [a, b, c];
+  assert.equal(results(history).length, 2);
+  assert.equal(standings(history, "mafia")[0].wins, 2);
+  assert.equal(standings(history, "paircast").length, 0);
+  assert.equal(validMatch({ ...a.data, events: [null] } as unknown as Match), false);
+});
+
+test("late snapshots never erase a different tab's subsequent queued game", async () => {
+  const user = "racing";
+  const game = play();
+  const latest = play();
+  await transact(user, (s) => enqueue(s, { kind: "save", result: game }));
+  const race = await reconcile(user, async (name) => {
+    if (name !== "hub_snapshot") return;
+    await reconcile(user, async () => ({ groups: [], sessions: [game] }));
+    await transact(user, (s) => enqueue(s, { kind: "save", result: latest }));
+    return { groups: [], sessions: [] };
+  });
+  assert.equal(race.pending.length, 1);
+  assert.deepEqual(race.sessions, [latest, game]);
+});
+
+test("a lost shared save response followed by removal keeps a retriable personal copy", async () => {
+  const user = "lost-response";
+  const game = play();
+  game.groupId = "old";
+  await transact(user, (s) => enqueue(s, { kind: "save", result: game }));
+  const saved = await reconcile(user, async (name, args) => {
+    if (name === "hub_save" && args.p_group)
+      throw Object.assign(new Error("Membership required"), { code: "42501" });
+    return { groups: [], sessions: [] };
+  });
+  assert.equal(saved.sessions[0].groupId, null);
+  assert.notEqual(saved.sessions[0].id, game.id);
+  assert.equal(saved.sessions[0].data.id, saved.sessions[0].id);
+  assert.deepEqual(saved.sessions[0].data.events, game.data.events);
+  assert.equal(saved.pending.length, 1);
+});
+
+test("a server size rejection stays local and does not block the next upload", async () => {
+  const user = "oversize";
+  const large = play(),
+    other = play();
+  await transact(user, (s) => {
+    enqueue(s, { kind: "save", result: large });
+    enqueue(s, { kind: "save", result: other });
+  });
+  const saved = await reconcile(user, async (name, args) => {
+    if (name === "hub_save" && args.p_id === large.id)
+      throw Object.assign(new Error("too large"), { code: "23514" });
+    return { groups: [], sessions: [other] };
+  });
+  assert.deepEqual(saved.sessions, [large, other]);
+  assert.equal(saved.pending.length, 1);
+});

@@ -1,0 +1,184 @@
+export const gameNames = {
+  "manic-minute": "Manic Minute",
+  mafia: "Mafia",
+  "night-shift": "Night Shift",
+  paircast: "Paircast",
+} as const;
+export type Game = keyof typeof gameNames;
+
+export interface Player {
+  id: string;
+  name: string;
+  userId: string | null;
+}
+export interface Group {
+  id: string;
+  name: string;
+  players: Player[];
+  members: string[];
+  claims: { playerId: string; userId: string }[];
+}
+export interface Match {
+  id: string;
+  matchId?: string;
+  game: Game;
+  startedAt: number;
+  endedAt: number;
+  players: {
+    name: string;
+    score?: number;
+    won?: boolean;
+    team?: string;
+    role?: string;
+  }[];
+  events: { at: number; label: string; detail?: string }[];
+}
+export interface Result {
+  id: string;
+  ownerId: string | null;
+  groupId: string | null;
+  data: Match;
+}
+export interface Library {
+  groups: Group[];
+  sessions: Result[];
+}
+export type Change =
+  | { kind: "create"; group: Group }
+  | { kind: "player"; groupId: string; player: Player }
+  | { kind: "save"; result: Result }
+  | { kind: "assign"; id: string; groupId: string };
+export interface Shelf extends Library {
+  pending: Change[];
+  generation: number;
+}
+export function empty(): Shelf {
+  return { groups: [], sessions: [], pending: [], generation: 0 };
+}
+
+export function checkedName(input: string) {
+  const name = input.trim();
+  if (!name || name.length > 100) throw new Error("Choose a name of 1–100 characters.");
+  return name;
+}
+export function newGroup(name: string, names: string[]): Group {
+  if (names.length > 128) throw new Error("Choose up to 128 players.");
+  return {
+    id: crypto.randomUUID(),
+    name: checkedName(name),
+    members: [],
+    claims: [],
+    players: names.map((n) => ({ id: crypto.randomUUID(), name: checkedName(n), userId: null })),
+  };
+}
+const text = (s: unknown) => typeof s === "string";
+const optionalText = (s: unknown) => s === undefined || text(s);
+export function validMatch(m: Match) {
+  return Boolean(
+    m &&
+      text(m.id) &&
+      /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(m.id) &&
+      text(m.game) &&
+      Object.hasOwn(gameNames, m.game) &&
+      optionalText(m.matchId) &&
+      Number.isSafeInteger(m.startedAt) &&
+      Number.isSafeInteger(m.endedAt) &&
+      m.endedAt >= m.startedAt &&
+      m.startedAt >= 0 &&
+      m.endedAt < 8.64e15 &&
+      Array.isArray(m.players) &&
+      m.players.every(
+        (p) =>
+          p &&
+          text(p.name) &&
+          optionalText(p.team) &&
+          optionalText(p.role) &&
+          (p.score === undefined || Number.isFinite(p.score)) &&
+          (p.won === undefined || typeof p.won === "boolean"),
+      ) &&
+      Array.isArray(m.events) &&
+      m.events.every(
+        (e) =>
+          e &&
+          Number.isSafeInteger(e.at) &&
+          e.at >= 0 &&
+          e.at < 8.64e15 &&
+          text(e.label) &&
+          optionalText(e.detail),
+      ),
+  );
+}
+
+// Reapply edits made offline or during a fetch to a fresh copy of the account.
+export function apply(data: Library, change: Change) {
+  switch (change.kind) {
+    case "create":
+      if (!data.groups.some((g) => g.id === change.group.id))
+        data.groups.push(structuredClone(change.group));
+      break;
+    case "player": {
+      const group = data.groups.find((g) => g.id === change.groupId);
+      if (group && !group.players.some((p) => p.id === change.player.id))
+        group.players.push(change.player);
+      break;
+    }
+    case "save":
+      if (!data.sessions.some((s) => s.id === change.result.id))
+        data.sessions.unshift(structuredClone(change.result));
+      break;
+    case "assign": {
+      const session = data.sessions.find((s) => s.id === change.id);
+      if (session && !session.groupId) session.groupId = change.groupId;
+      break;
+    }
+  }
+}
+export function enqueue(shelf: Shelf, change: Change) {
+  apply(shelf, change);
+  shelf.pending.push(change);
+}
+
+// A single Paircast match can be saved by several seats. Keep each personal
+// copy but count the match only once inside the same shared group.
+export function results(sessions: Result[]) {
+  const seen = new Set<string>();
+  return [...sessions]
+    .sort((a, b) => b.data.endedAt - a.data.endedAt)
+    .filter((s) => {
+      if (!s.groupId || !s.data.matchId) return true;
+      const key = JSON.stringify([
+        s.groupId,
+        s.data.game,
+        s.data.matchId,
+        s.data.startedAt,
+        s.data.endedAt,
+        s.data.players,
+        s.data.events,
+      ]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+export function standings(sessions: Result[], game?: Game) {
+  const rows = new Map<
+    string,
+    { name: string; played: number; wins: number; scored: number; points: number }
+  >();
+  for (const { data } of results(sessions)) {
+    if (game && data.game !== game) continue;
+    for (const p of data.players) {
+      const row = rows.get(p.name) ?? { name: p.name, played: 0, wins: 0, scored: 0, points: 0 };
+      row.played++;
+      if (p.won !== undefined) row.scored++;
+      if (p.won) row.wins++;
+      if (game) row.points += p.score ?? 0;
+      rows.set(p.name, row);
+    }
+  }
+  return [...rows.values()].sort(
+    (a, b) =>
+      b.wins - a.wins || b.points - a.points || b.played - a.played || a.name.localeCompare(b.name),
+  );
+}

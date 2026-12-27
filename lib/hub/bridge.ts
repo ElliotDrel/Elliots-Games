@@ -1,0 +1,304 @@
+"use client";
+
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  checkedName,
+  enqueue,
+  type Group,
+  type Match,
+  newGroup,
+  results,
+  type Shelf,
+  validMatch,
+} from "./model";
+import { transact } from "./storage";
+import { type Rpc, reconcile } from "./sync";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export const configured = Boolean(url && key);
+let client: SupabaseClient | undefined;
+function account() {
+  if (!url || !key) throw new Error("Cloud features are not configured on this installation.");
+  client ??= createClient(url, key, { auth: { flowType: "pkce", storageKey: "games:auth" } });
+  return client;
+}
+export interface HubState {
+  ready: boolean;
+  userId: string | null;
+  email: string | null;
+  groups: Group[];
+  sessions: Shelf["sessions"];
+  pending: number;
+  syncing: boolean;
+  issue: string | null;
+  lastSaved: string | null;
+}
+const initial: HubState = {
+  ready: false,
+  userId: null,
+  email: null,
+  groups: [],
+  sessions: [],
+  pending: 0,
+  syncing: false,
+  issue: null,
+  lastSaved: null,
+};
+let state = initial;
+let auth: Session | null = null;
+const listeners = new Set<() => void>();
+function update(fields: Partial<HubState>) {
+  state = { ...state, ...fields };
+  for (const f of listeners) f();
+}
+export const getHub = () => state;
+export const serverHub = () => initial;
+export function subscribe(f: () => void) {
+  listeners.add(f);
+  return () => {
+    listeners.delete(f);
+  };
+}
+function present(user: string | null, shelf: Shelf) {
+  if (user !== state.userId) return;
+  update({
+    ready: true,
+    groups: shelf.groups,
+    sessions: results(shelf.sessions),
+    pending: shelf.pending.length,
+  });
+}
+let channel: BroadcastChannel | undefined;
+let startup: Promise<void> | undefined;
+let changing = Promise.resolve();
+function identity(session: Session | null) {
+  auth = session;
+  const id = session?.user.id ?? null;
+  if (state.ready && state.userId === id) return;
+  update({ ...initial, userId: id, email: session?.user.email ?? null });
+  changing = changing
+    .catch(() => {})
+    .then(async () => {
+      if (id !== state.userId) return;
+      present(id, await transact(id, undefined, !!id));
+      channel?.postMessage("identity");
+    });
+  changing.catch(report);
+}
+function report(error: unknown) {
+  update({
+    issue:
+      error instanceof Error
+        ? error.message
+        : "Unable to save. Check browser storage and your connection.",
+  });
+}
+export function startHub() {
+  startup ??= (async () => {
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel("games:accounts");
+      channel.onmessage = () => {
+        const id = state.userId;
+        void transact(id)
+          .then((s) => present(id, s))
+          .catch(report);
+      };
+    }
+    if (configured) {
+      const sdk = account();
+      const { data, error } = await sdk.auth.getSession();
+      identity(data.session);
+      if (error) report(error);
+      sdk.auth.onAuthStateChange((event, session) => {
+        identity(session);
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") setTimeout(refresh, 0);
+      });
+    } else identity(null);
+    await changing;
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refresh();
+    });
+    refresh();
+  })().catch((error) => {
+    report(error);
+    startup = undefined;
+    throw error;
+  });
+  return startup;
+}
+
+// Pin the bearer token to this particular account during each sync. Switching
+// accounts in another tab must never send the previous user's queue as the new one.
+function rpcFor(session: Session): Rpc {
+  return async (name, args) => {
+    if (auth?.user.id !== session.user.id) throw new Error("Account changed.");
+    const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: {
+        apikey: key as string,
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(args),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw Object.assign(
+        new Error(body.message ?? "Could not sync. Your changes are stored on this device."),
+        { code: body.code },
+      );
+    }
+    return res.status === 204 ? null : res.json();
+  };
+}
+
+let serial = Promise.resolve();
+export function sync() {
+  const request = async () => {
+    await changing;
+    const session = auth;
+    if (!session) return;
+    const id = session.user.id;
+    const run = async () => {
+      if (state.userId !== id) return;
+      update({ syncing: true });
+      try {
+        const shelf = await reconcile(id, rpcFor(session));
+        if (id === state.userId) {
+          present(id, shelf);
+          update({
+            issue: shelf.pending.length
+              ? "Some changes are still on this device. Retry sync."
+              : null,
+          });
+          channel?.postMessage("sync");
+        }
+      } finally {
+        if (state.userId === id) update({ syncing: false });
+      }
+    };
+    if (navigator.locks) await navigator.locks.request(`games:sync:${id}`, run);
+    else await run();
+  };
+  const job = serial.then(request);
+  serial = job.catch(() => {});
+  return job;
+}
+function refresh() {
+  if (auth) void sync().catch(report);
+}
+async function local(edit: (shelf: Shelf) => void) {
+  await startHub();
+  await changing;
+  const id = state.userId;
+  const shelf = await transact(id, (s) => {
+    if (state.userId !== id) throw new Error("Account changed.");
+    edit(s);
+  });
+  present(id, shelf);
+  channel?.postMessage("local");
+  refresh();
+}
+export async function createGroup(name: string, players: string[] = []) {
+  const group = newGroup(name, players);
+  await local((s) => enqueue(s, { kind: "create", group }));
+  return group.id;
+}
+export async function addPlayer(groupId: string, name: string) {
+  const player = { id: crypto.randomUUID(), name: checkedName(name), userId: null };
+  await local((s) => {
+    if (!s.groups.some((g) => g.id === groupId)) throw new Error("Choose an available group.");
+    if (s.groups.some((g) => g.id === groupId && g.players.length >= 128))
+      throw new Error("Roster is full.");
+    enqueue(s, { kind: "player", groupId, player });
+  });
+}
+export async function assignGame(id: string, groupId: string) {
+  await local((s) => {
+    if (
+      !s.groups.some((g) => g.id === groupId) ||
+      !s.sessions.some((r) => r.id === id && !r.groupId)
+    )
+      throw new Error("Choose a personal game and available group.");
+    enqueue(s, { kind: "assign", id, groupId });
+  });
+}
+export function activeGroup() {
+  const id = new URLSearchParams(location.search).get("group");
+  return id ? state.groups.find((g) => g.id === id) : undefined;
+}
+export async function selectedPlayers() {
+  await startHub();
+  await changing;
+  return activeGroup()?.players.map(({ id, name }) => ({ id, name })) ?? [];
+}
+export async function recordMatch(match: Match) {
+  try {
+    if (!validMatch(match)) throw new Error("Invalid game result.");
+    let saved = false;
+    const target = new URLSearchParams(location.search).get("group");
+    await local((s) => {
+      if (s.sessions.some((r) => r.id === match.id)) return;
+      const groupId = s.groups.find((g) => g.id === target)?.id ?? null;
+      enqueue(s, {
+        kind: "save",
+        result: { id: match.id, ownerId: state.userId, groupId, data: match },
+      });
+      saved = true;
+    });
+    if (saved) update({ lastSaved: match.id });
+  } catch (error) {
+    report(error);
+    throw error;
+  }
+}
+export function dismissResult() {
+  update({ lastSaved: null });
+}
+
+async function online(name: string, args: Record<string, string>) {
+  await startHub();
+  if (!auth) throw new Error("Sign in to share a group.");
+  const user = auth.user.id;
+  await sync();
+  if (!auth || auth.user.id !== user) throw new Error("Account changed.");
+  const result = await rpcFor(auth)(name, args);
+  if (name !== "hub_invite") await sync();
+  return result;
+}
+export async function invite(groupId: string) {
+  const token = await online("hub_invite", { p_group: groupId });
+  return `${location.origin}/groups?invite=${encodeURIComponent(String(token))}`;
+}
+export async function joinGroup(token: string) {
+  return (await online("hub_join", { p_token: token })) as string;
+}
+export const claim = (groupId: string, playerId: string) =>
+  online("hub_claim", { p_group: groupId, p_player: playerId });
+export const approve = (groupId: string, playerId: string, userId: string) =>
+  online("hub_approve", { p_group: groupId, p_player: playerId, p_user: userId });
+export const removeMember = (groupId: string, userId: string) =>
+  online("hub_remove_member", { p_group: groupId, p_user: userId });
+function returnUrl() {
+  const page = new URL("/groups", location.origin);
+  const token = new URLSearchParams(location.search).get("invite");
+  if (token) page.searchParams.set("invite", token);
+  return page.href;
+}
+export async function signIn(email?: string) {
+  const sdk = account();
+  const { error } = email
+    ? await sdk.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: returnUrl() },
+      })
+    : await sdk.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl() } });
+  if (error) throw error;
+}
+export async function signOut() {
+  const { error } = await account().auth.signOut({ scope: "local" });
+  if (error) throw error;
+}
