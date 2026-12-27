@@ -1,4 +1,4 @@
-/* Homepage design 1, the box stack. Type, wall and ink come from the site theme.
+/* The homepage box stack. Type, wall and ink come from the site theme.
    The boxes keep their own colors. Heights are in rem so larger text still fits. */
 .home {
   --edge: #1b2350;
