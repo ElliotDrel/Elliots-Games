@@ -98,6 +98,9 @@ test("a revoked group cannot retain its roster or accidentally receive a later g
   const user = "removed";
   const game = play();
   game.groupId = "gone";
+  await transact(user, (s) => {
+    s.groups = [{ ...newGroup("Gone", ["Sam"]), id: "gone" }];
+  });
   await transact(user, (s) => enqueue(s, { kind: "save", result: game }));
   const writes: unknown[] = [];
   const saved = await reconcile(user, async (name, args) => {
@@ -108,6 +111,7 @@ test("a revoked group cannot retain its roster or accidentally receive a later g
     return { groups: [], sessions: [{ ...game, groupId: null }] };
   });
   assert.deepEqual(writes, ["gone", null]);
+  assert.deepEqual(saved.groups, []);
   assert.equal(saved.sessions[0].groupId, null);
 });
 
@@ -167,11 +171,14 @@ for (const code of ["23514", "22P05"])
       enqueue(s, { kind: "save", result: large });
       enqueue(s, { kind: "save", result: other });
     });
+    const attempted: unknown[] = [];
     const saved = await reconcile(user, async (name, args) => {
+      if (name === "hub_save") attempted.push(args.p_id);
       if (name === "hub_save" && args.p_id === large.id)
         throw Object.assign(new Error("too large"), { code });
       return { groups: [], sessions: [other] };
     });
+    assert.deepEqual(attempted, [large.id, other.id]);
     assert.deepEqual(saved.sessions, [large, other]);
     assert.equal(saved.pending.length, 1);
   });
@@ -224,4 +231,31 @@ test("seats with stale roster IDs deduplicate, assigned personal matches use cur
   group.players[1].name = "Jo";
   first.data.players = [{ name: "Jo" }, { name: "Jo", playerId: group.players[0].id }];
   assert.equal(withRoster(first.data, group).players[0].playerId, group.players[1].id);
+});
+
+test("reassigning a recovered replay resolves IDs only in the destination roster", async () => {
+  const { withRoster } = await import("../../lib/hub/model");
+  const group = newGroup("Friday", ["Alex"]);
+  const game = play();
+  game.data.players[0].playerId = "foreign";
+  game.data.players.push({ name: "Missing", playerId: "also foreign" });
+  const next = withRoster(game.data, group);
+  assert.equal(next.players[0].playerId, group.players[0].id);
+  assert.equal(next.players[1].playerId, undefined);
+  assert.equal(validMatch({ ...next, players: [{ name: "  " }] }), false);
+  assert.equal(validMatch({ ...next, players: [{ name: "🚲".repeat(100) }] }), true);
+});
+
+test("fetch all history pages; deferred assignments stay personal while membership is revoked", async () => {
+  const user = "pages";
+  const a = play(),
+    b = play();
+  await transact(user, (s) => enqueue(s, { kind: "assign", groupId: "lost", id: a.id }));
+  const saved = await reconcile(user, async (name, args) => {
+    if (name === "hub_assign") throw Object.assign(new Error("Denied"), { code: "42501" });
+    if (args.p_before === 12) return { sessions: [b], groups: [], next: null };
+    return { sessions: [a], groups: [], next: 12 };
+  });
+  assert.deepEqual(saved.sessions, [a, b]);
+  assert.equal(saved.pending.length, 1);
 });

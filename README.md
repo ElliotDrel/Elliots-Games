@@ -18,7 +18,7 @@ For an empty project apply both files in [migration order](supabase/migrations).
 
 Guests keep results on this browser. Signing in moves all guest groups and completed history on this browser into that account and starts automatic sync. Use separate browser profiles on shared devices. Signing out switches back to a fresh guest library. Each account has a separate local cache. Reconnect to sync pending changes and refresh membership.
 
-Play without a group to keep results personal. Assigning a result shares its full timeline with current and future group members. Joining a live game does not grant access to a saved group. Invitation links last seven days. Removing a member revokes outstanding links. A removed member loses access to shared results, including games they submitted. Personal results remain private. Another member must approve a guest profile claim.
+Play without a group to keep results personal. Assigning a result shares its full timeline with current and future group members. Joining a live game does not grant access to a saved group. Invitation links last seven days. Removing a member revokes outstanding links. Removal ends server access to shared results, including games the member submitted. Offline copies remain visible until the next successful sync and previously exported copies cannot be recalled. Personal results remain private. Another member must approve a guest profile claim.
 
 ## Connect a game
 

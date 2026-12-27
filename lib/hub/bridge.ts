@@ -262,6 +262,7 @@ export async function selectedPlayers() {
 export async function recordMatch(match: Match) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
+    match = { ...match, id: match.id.toLowerCase() };
     let saved = false;
     let missingGroup = false;
     const target = new URLSearchParams(location.search).get("group");

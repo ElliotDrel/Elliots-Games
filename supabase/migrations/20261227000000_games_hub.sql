@@ -43,12 +43,13 @@ create index invites_by_group on games_hub.invites(group_id);
 
 create table games_hub.sessions (
   id uuid primary key,
+  seq bigint generated always as identity unique,
   owner_id uuid not null,
   group_id uuid references games_hub.groups on delete cascade,
   data jsonb not null check (
     jsonb_typeof(data) = 'object' and octet_length(data::text) <= 1048576
     and (data->>'id') is not distinct from id::text
-    and data ? 'game' and data->>'game' in ('manic-minute','mafia','night-shift','paircast')
+    and (data->>'game' in ('manic-minute','mafia','night-shift','paircast')) is true
     and jsonb_typeof(data->'events') is not distinct from 'array'
     and jsonb_typeof(data->'players') is not distinct from 'array'
   ),
@@ -224,13 +225,21 @@ begin
   if not found then raise insufficient_privilege using message = 'Personal game required'; end if;
 end $$;
 
-create function public.hub_snapshot() returns jsonb
+-- The extra row distinguishes an exact page from a page with older replays.
+-- The cursor is exclusive and never relies on contiguous IDs or unique times.
+create function public.hub_snapshot(p_before bigint default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   me uuid := games_hub.caller();
 begin
   return (
-    with mine as (select group_id from games_hub.members where user_id = me)
+    with mine as (select group_id from games_hub.members where user_id = me),
+    visible as (
+      select s.* from games_hub.sessions s
+      where (p_before is null or s.seq < p_before)
+        and ((s.group_id is null and s.owner_id = me) or s.group_id in (select group_id from mine))
+      order by s.seq desc limit 21
+    )
     select jsonb_build_object(
       'groups', array(
         select jsonb_build_object(
@@ -242,14 +251,16 @@ begin
           'claims', array(
             select jsonb_build_object('playerId', c.player_id, 'userId', c.user_id)
             from games_hub.claims c where c.group_id = g.id order by c.user_id)
-        ) from games_hub.groups g where g.id in (select group_id from mine) order by g.name, g.id
+        ) from games_hub.groups g
+        where p_before is null and g.id in (select group_id from mine) order by g.name, g.id
       ),
       'sessions', array(
         select jsonb_build_object('id', s.id, 'groupId', s.group_id, 'ownerId', s.owner_id, 'data', s.data)
-        from games_hub.sessions s
-        where (s.group_id is null and s.owner_id = me) or s.group_id in (select group_id from mine)
-        order by s.saved_at desc, s.id
-      )
+        from visible s order by s.seq desc limit 20
+      ),
+      'next', case when (select count(*) from visible) > 20 then
+        (select seq from visible order by seq desc limit 1 offset 19)
+      end
     )
   );
 end $$;
@@ -268,7 +279,7 @@ begin
     'public.hub_approve(uuid,uuid,uuid)'::regprocedure,
     'public.hub_save(uuid,jsonb,uuid)'::regprocedure,
     'public.hub_assign(uuid,uuid)'::regprocedure,
-    'public.hub_snapshot()'::regprocedure
+    'public.hub_snapshot(bigint)'::regprocedure
   ] loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
