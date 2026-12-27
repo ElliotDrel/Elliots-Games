@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { configured } from "@/lib/hub/bridge";
 import { type Game, gameNames } from "@/lib/hub/model";
+import { rememberPage } from "@/lib/hub/return";
 import { useHub } from "@/lib/hub/useHub";
 import { duration, games } from "./format";
 import { Matches, Standings } from "./Matches";
@@ -30,7 +31,11 @@ export default function History() {
                 ? "It may be saved in your account or on another device."
                 : "It isn’t saved on this device."}
           </p>
-          <a className="hub-btn" href={userId || !configured ? "/history" : "/settings"}>
+          <a
+            className="hub-btn"
+            onClick={rememberPage}
+            href={userId || !configured ? "/history" : "/settings"}
+          >
             {userId || !configured ? "See your history" : "Sign in"}
           </a>
         </section>
@@ -53,8 +58,8 @@ export default function History() {
   const scoped = sessions.filter((s) =>
     scope === "none" ? !s.groupId : group ? s.groupId === scope : true,
   );
-  const names = [...new Set(scoped.flatMap((s) => s.data.players.map((p) => p.name)))].sort((a, b) =>
-    a.localeCompare(b),
+  const names = [...new Set(scoped.flatMap((s) => s.data.players.map((p) => p.name)))].sort(
+    (a, b) => a.localeCompare(b),
   );
   const found = scoped.filter(
     (s) =>
@@ -70,7 +75,9 @@ export default function History() {
         <h1>History</h1>
         <section className="hub-panel">
           <h2>Nothing played yet</h2>
-          <p>Finish a game and it shows up here, with every turn saved so you can step through it.</p>
+          <p>
+            Finish a game and it shows up here, with every turn saved so you can step through it.
+          </p>
           <a className="hub-btn" href="/">
             Pick a game
           </a>
@@ -83,7 +90,10 @@ export default function History() {
       <form className="hub-panel hub-filters" onSubmit={(event) => event.preventDefault()}>
         <label>
           Show
-          <select value={group || scope === "none" ? scope : ""} onChange={(e) => filter("group", e.target.value)}>
+          <select
+            value={group || scope === "none" ? scope : ""}
+            onChange={(e) => filter("group", e.target.value)}
+          >
             <option value="">Everything</option>
             <option value="none">Games without a group</option>
             {groups.map((g) => (
@@ -125,7 +135,12 @@ export default function History() {
             </h2>
             <Matches sessions={found.slice(0, shown)} groups={group ? undefined : groups} />
             {found.length > shown && (
-              <button type="button" className="hub-btn" data-quiet onClick={() => setShown(shown + page)}>
+              <button
+                type="button"
+                className="hub-btn"
+                data-quiet
+                onClick={() => setShown(shown + page)}
+              >
                 Show more
               </button>
             )}

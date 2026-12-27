@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { configured, invite } from "@/lib/hub/bridge";
 import type { Group } from "@/lib/hub/model";
+import { rememberPage } from "@/lib/hub/return";
 import { useHub } from "@/lib/hub/useHub";
 import { useAction } from "./useAction";
 
@@ -15,8 +16,10 @@ export default function Invite({ group }: { group: Group }) {
   if (!userId)
     return (
       <p>
-        <a href="/settings">Sign in</a> to invite people to {group.name}. They’ll sign in too, so
-        everyone can see the same history.
+        <a href="/settings" onClick={rememberPage}>
+          Sign in
+        </a>{" "}
+        to invite people to {group.name}. They’ll sign in too, so everyone can see the same history.
       </p>
     );
   if (!link)
