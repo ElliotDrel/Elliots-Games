@@ -1,0 +1,5 @@
+{
+ "name":"paircast","private":true,"version":"1.0.0","type":"module","engines":{"node":">=22"},
+ "scripts":{"start":"node server.js","dev":"node --watch server.js","test":"node --test","check":"node --check server.js && node --check game.js && node --check public/app.js && node --test"},
+ "dependencies":{"qrcode-generator":"1.4.4","@fontsource/archivo-black":"^5.2.0","@fontsource-variable/dm-sans":"^5.2.0"}
+}
