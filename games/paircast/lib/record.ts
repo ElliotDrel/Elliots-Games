@@ -1,11 +1,11 @@
 import { recordMatch } from "@/lib/hub/bridge";
+import { storageKey } from "@/lib/hub/scope";
 import type { Replay } from "./types";
 
 const pending = new Map<string, Promise<void>>();
 const ids = new Map<string, string>();
 
-async function save(replay: Replay) {
-  const key = "paircast:match:" + replay.matchId;
+async function save(replay: Replay, key: string) {
   let id = ids.get(key);
   try {
     const stored = localStorage.getItem(key);
@@ -25,20 +25,19 @@ async function save(replay: Replay) {
 }
 
 export function recordReplay(replay: Replay) {
-  const existing = pending.get(replay.matchId);
+  const key = storageKey("paircast:match:" + replay.matchId, "account");
+  const existing = pending.get(key);
   if (existing) return existing;
-  const task = saveOnce(replay).catch((error) => {
-    pending.delete(replay.matchId);
+  const task = saveOnce(replay, key).catch((error) => {
+    pending.delete(key);
     throw error;
   });
-  pending.set(replay.matchId, task);
+  pending.set(key, task);
   return task;
 }
 
-async function saveOnce(replay: Replay) {
+async function saveOnce(replay: Replay, key: string) {
   if (navigator.locks)
-    await navigator.locks.request("paircast:" + replay.matchId, () =>
-      save(replay),
-    );
-  else await save(replay);
+    await navigator.locks.request(key, () => save(replay, key));
+  else await save(replay, key);
 }

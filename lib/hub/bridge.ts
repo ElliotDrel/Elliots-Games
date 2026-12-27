@@ -10,7 +10,6 @@ import {
   checkedName,
   enqueue,
   type Group,
-  isUuid,
   type Match,
   newGroup,
   replayData,
@@ -19,6 +18,7 @@ import {
   validMatch,
   withRoster,
 } from "./model";
+import { cachedAccountId, gameAccount } from "./scope";
 import { transact } from "./storage";
 import { type Rpc, reconcile } from "./sync";
 
@@ -82,9 +82,22 @@ function present(user: string | null, shelf: Shelf) {
 let channel: BroadcastChannel | undefined;
 let startup: Promise<void> | undefined;
 let changing = Promise.resolve();
+let endingGame = false;
+function checkGameAccount(id: string | null = cachedAccountId() ?? null) {
+  if (!endingGame && configured && gameAccount !== undefined && gameAccount !== id) {
+    endingGame = true;
+    auth = null;
+    update(initial);
+    // Returning to the directory also discards any private role or live seat
+    // in memory. The first account's saved deal stays in its own local store.
+    location.replace("/");
+  }
+  return !endingGame;
+}
 function identity(session: Session | null, offlineUser?: string) {
-  auth = session;
   const id = session?.user.id ?? offlineUser ?? null;
+  if (!checkGameAccount(id)) return;
+  auth = session;
   if (state.ready && state.userId === id && state.email === (session?.user.email ?? null)) return;
   update({ ...initial, userId: id, email: session?.user.email ?? null });
   changing = changing
@@ -96,21 +109,13 @@ function identity(session: Session | null, offlineUser?: string) {
     });
   changing.catch(report);
 }
-function report(error: unknown) {
+export function report(error: unknown) {
   update({
     issue:
       error instanceof Error
         ? error.message
         : "Unable to save. Check browser storage and your connection.",
   });
-}
-export function cachedAccountId() {
-  try {
-    const id = JSON.parse(localStorage.getItem("games:auth") ?? "null")?.user?.id;
-    return isUuid(id) ? id : undefined;
-  } catch {
-    return undefined;
-  }
 }
 export function startHub() {
   startup ??= (async () => {
@@ -124,6 +129,12 @@ export function startHub() {
       };
     }
     if (configured) {
+      if (gameAccount !== undefined) {
+        window.addEventListener("storage", (event) => {
+          if (event.key === "games:auth" || event.key === null) checkGameAccount();
+        });
+        window.addEventListener("pageshow", () => checkGameAccount());
+      }
       const sdk = account();
       // An expired token while offline still belongs to this device's last
       // account. Use its cached ID only to select local storage, never for RPCs.
@@ -230,7 +241,8 @@ async function local(edit: (shelf: Shelf) => void) {
   await changing;
   const id = state.userId;
   const shelf = await transact(id, (s) => {
-    if (state.userId !== id) throw new Error("Account changed.");
+    if (state.userId !== id || !checkGameAccount(id) || !checkGameAccount())
+      throw new Error("Account changed.");
     edit(s);
   });
   present(id, shelf);
@@ -296,6 +308,7 @@ export async function recordMatch(match: Match) {
     if (saved)
       update({
         lastSaved: match.id,
+        issue: null,
         resultNotice: missingGroup
           ? "Group unavailable. The game was saved to personal history."
           : null,

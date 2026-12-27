@@ -11,6 +11,7 @@ import {
 	STORAGE_KEY,
 	save,
 } from "@/games/manic-minute/game/state";
+import { prepareOffline } from "@/games/offline/prepare";
 import { selectedPlayers } from "@/lib/hub/bridge";
 import AwardScreen from "./AwardScreen";
 import CardScreen from "./CardScreen";
@@ -28,6 +29,8 @@ export default function Game({ about }: { about: ReactNode }) {
 	// Hydrate before saving so the first render cannot overwrite existing local data.
 	useEffect(() => {
 		dispatch({ type: "hydrate" });
+		if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
+			void prepareOffline("manic-minute").catch(() => {});
 		let active = true;
 		void selectedPlayers()
 			.then((players) => {

@@ -35,7 +35,10 @@ function clean(value: string, limit: number) {
   check(typeof value === "string", "Enter text.");
   const text = value.trim().replace(/\s+/g, " ");
   check(
-    text.length <= limit && !/[\x00-\x1f\x7f]/.test(text),
+    text.length <= limit && Array.from(text).every((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    }),
     `Use up to ${limit} printable characters.`,
   );
   return text;

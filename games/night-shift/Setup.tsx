@@ -1,5 +1,6 @@
 "use client";
 
+import { storageKey } from "@/lib/hub/scope";
 import { type CSSProperties, type FormEvent, type PointerEvent, useRef, useState } from "react";
 import { newGame, thiefCount } from "./engine";
 import type { Group, PageProps } from "./types";
@@ -12,7 +13,7 @@ type Draft = { table: string[]; guests: string[]; instructions: boolean | null }
 const has = (names: string[], name: string) => names.some((n) => sameName(n, name));
 
 // The unstarted table survives detours and, mirrored to this tab's session, a reload.
-const DRAFTS = "night-shift-draft:";
+const DRAFTS = storageKey("night-shift-draft:");
 const drafts = new Map<string, Draft>();
 
 const isNames = (names: unknown) =>
@@ -321,6 +322,7 @@ export default function Setup({ save, update, go }: PageProps) {
 				<span>Show instructions</span>
 				<input
 					type="checkbox"
+					// biome-ignore lint/a11y/useAriaPropsForRole: A native checkbox already exposes its checked state to role="switch"; aria-checked would only duplicate it.
 					role="switch"
 					checked={guided}
 					onChange={(e) => change({ instructions: e.target.checked })}
@@ -371,6 +373,7 @@ function SeatRing(props: {
 	}
 
 	return (
+		// biome-ignore lint/a11y/useSemanticElements: A <fieldset> is unreliable as the containing block for this absolutely positioned, aspect-ratio ring across browsers; a labelled role="group" keeps the layout unchanged.
 		<div role="group" className="ns-ring" aria-label="Seats, clockwise">
 			<div className="ns-rotunda">
 				<strong>{table.length}</strong>

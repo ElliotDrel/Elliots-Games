@@ -1,3 +1,4 @@
+import { storageKey } from "@/lib/hub/scope";
 import cards from "@/games/manic-minute/data/cards.json";
 
 export type Card = readonly [string, string];
@@ -59,8 +60,8 @@ export type Action =
 	| { type: "deleteGroup" }
 	| { type: "importGroups"; groups: Group[] };
 
-export const STORAGE_KEY = "manic-minute:v2";
-const LEGACY_STORAGE_KEY = "manic-minute:v1";
+export const STORAGE_KEY = storageKey("manic-minute:v2");
+const LEGACY_STORAGE_KEY = storageKey("manic-minute:v1");
 
 // The last value this tab read or wrote. Refuse to overwrite changes made by another tab.
 let lastSnapshot: string | null = null;
@@ -433,9 +434,9 @@ function transition(state: State, action: Action): State {
 
 type ReplayEvent = { at: number; label: string; detail?: string };
 export function matchResult(group: Group, action: Extract<Action, { type: "finishGame" }>) {
-	const endedAt = Date.parse(action.finishedAt);
+	const endedAt = Math.max(Date.parse(action.finishedAt), group.events?.at(-1)?.at ?? 0);
 	const high = Math.max(...group.players.map((p) => p.score));
-	const players = group.players.map(({ name, score }) => ({ name, score, won: score === high && high > 0 }));
+	const players = group.players.map(({ id, name, score }) => ({ playerId: id, name, score, won: score === high && high > 0 }));
 	const events = [
 		...(group.events ?? []),
 		{ at: endedAt, label: "Game finished", detail: players.map((p) => `${p.name} ${p.score}`).join(", ") },
@@ -449,7 +450,7 @@ export function reducer(state: State, action: Action): State {
 	const before = activeGroup(state);
 	const after = activeGroup(next);
 	const events: ReplayEvent[] = [];
-	const at = Date.now();
+	const at = Math.max(Date.now(), before.events?.at(-1)?.at ?? 0);
 	function log(label: string, detail?: string) {
 		events.push({ at, label, ...(detail ? { detail } : {}) });
 	}

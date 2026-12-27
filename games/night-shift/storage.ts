@@ -1,7 +1,8 @@
+import { storageKey } from "@/lib/hub/scope";
 import { crew, crewSize, thiefCount, validLabel, validNames, winner } from "./engine.ts";
 import type { Game, Result, Round, Save } from "./types";
 
-export const KEY = "night-shift";
+export const KEY = storageKey("night-shift");
 
 export function fresh(): Save {
 	return {

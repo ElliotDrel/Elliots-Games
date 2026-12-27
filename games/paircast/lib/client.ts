@@ -1,3 +1,4 @@
+import { storageKey } from "@/lib/hub/scope";
 import type { Action, View } from "./types";
 
 export type Reply = {
@@ -6,7 +7,8 @@ export type Reply = {
   left?: boolean;
   status: number;
 };
-const seatKey = (code: string) => "paircast:seat:" + code;
+// Invite URLs never carry a group. Restore seats for this account only.
+const seatKey = (code: string) => storageKey("paircast:seat:" + code, "account");
 export function tokenFor(code: string) {
   try {
     return localStorage.getItem(seatKey(code));

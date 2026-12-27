@@ -10,7 +10,7 @@ const ts = require("typescript");
 const filename = path.resolve("games/manic-minute/game/state.ts");
 function loadState() {
 	const compiled = new Module(filename, module);
-	compiled.require = (id) =>
+	compiled.require = (id) => id === "@/lib/hub/scope" ? require("../../lib/hub/scope.ts") :
 		id === "@/games/manic-minute/data/cards.json" ? require("../../games/manic-minute/data/cards.json") : require(id);
 	compiled._compile(
 		ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -402,13 +402,23 @@ test("replay retains the chosen topic, clock and scores through reload and finis
 	assert.equal(result.events[3].detail, card[1]);
 	assert.equal(result.events[5].detail, "42123 ms left");
 	assert.deepEqual(result.players, [
-		{ name: "Alex", score: 1, won: true },
-		{ name: "Sam", score: 1, won: true },
+		{ playerId: "a", name: "Alex", score: 1, won: true },
+		{ playerId: "b", name: "Sam", score: 1, won: true },
 	]);
 	const group = activeGroup(reducer(state, finish));
 	assert.equal(group.events, undefined);
 	assert.deepEqual(group.games[0].events, result.events);
 	assert.ok(group.players.every((p) => p.score === 0));
+});
+test("a clock correction cannot move a score or end time before the previous card", () => {
+	let state = reducer(hydrate({ seenRules: true }), roster);
+	const future = Date.now() + 60_000;
+	activeGroup(state).events = [{ at: future, label: "Card" }];
+	state = reducer(state, { type: "adjust", id: "a", delta: 1 });
+	const finish = { type: "finishGame", id: crypto.randomUUID(), finishedAt: new Date().toISOString() };
+	const result = matchResult(activeGroup(state), finish);
+	assert.deepEqual(result.events.map((entry) => entry.at), [future, future, future]);
+	assert.equal(result.endedAt, future);
 });
 test("cards-only skips and no-point rounds stay with their own group", () => {
 	let state = reducer(hydrate({ seenRules: true }), roster);

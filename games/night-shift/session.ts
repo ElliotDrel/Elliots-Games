@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { recordMatch, selectedPlayers } from "@/lib/hub/bridge";
 import { feedback, useWakeLock } from "./device";
 import { completedMatch } from "./engine";
-import { prepareOffline } from "./offline";
+import { prepareOffline } from "@/games/offline/prepare";
 import { clearDrafts, seedTable } from "./Setup";
 import { fresh, KEY, parseSave, persist } from "./storage";
 import type { Nav, Save, Screen, Update } from "./types";
@@ -58,7 +58,7 @@ export function useSession() {
 			}
 		});
 		if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-			void prepareOffline()
+			void prepareOffline("night-shift")
 				.then(() => setOffline(true))
 				.catch(() => setOffline(false));
 		}
