@@ -1,0 +1,2028 @@
+/*
+  Paircast: white words on a quiet table.
+  Red (always a circle) and blue (always a square) belong to the teams.
+  Everything else is black, white or gray, and black marks the main action.
+*/
+.paircast {
+  color-scheme: light;
+  --ground: #e9ebef;
+  --line: #cbcfd7;
+  --white: #fff;
+  --ink: #000;
+  --ink-soft: #4b4f58;
+  --red: #d4213d;
+  --red-pale: #f3cdd2;
+  --blue: #1f49d6;
+  --blue-pale: #cbd5f6;
+  --sans: var(--font-sans), system-ui, sans-serif;
+}
+
+.paircast *,
+.paircast *::before,
+.paircast *::after {
+  box-sizing: border-box;
+}
+
+.paircast {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.paircast {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.paircast h1,
+.paircast h2,
+.paircast h3,
+.paircast p,
+.paircast ul,
+.paircast ol,
+.paircast dl,
+.paircast dd,
+.paircast figure {
+  margin: 0;
+}
+
+.paircast ul,
+.paircast ol {
+  padding: 0;
+  list-style: none;
+}
+
+.paircast h1,
+.paircast h2 {
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.paircast h2 {
+  font-size: 1.25rem;
+}
+
+.paircast button,
+.paircast input,
+.paircast select {
+  font: inherit;
+  color: inherit;
+}
+
+.paircast button {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.paircast :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.paircast .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- controls ---------- */
+
+.paircast .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.paircast .btn-main {
+  min-height: 52px;
+  padding-inline: 1.5rem;
+  background: var(--ink);
+  box-shadow: none;
+  color: #fff;
+  font-size: 1.0625rem;
+}
+
+.paircast .btn-quiet {
+  background: transparent;
+  box-shadow: none;
+}
+
+.paircast .btn-danger {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.paircast .btn-icon {
+  width: 44px;
+  padding: 0;
+  flex: none;
+}
+
+.paircast .btn-red {
+  background: var(--red);
+  box-shadow: none;
+  color: #fff;
+}
+
+.paircast .btn-blue {
+  background: var(--blue);
+  box-shadow: none;
+  color: #fff;
+}
+
+.paircast .btn:active:not([aria-disabled]) {
+  opacity: 0.75;
+}
+
+.paircast .btn[aria-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .paircast .btn:hover:not([aria-disabled]) {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .paircast .btn-main:hover:not([aria-disabled]) {
+    background: #33363d;
+    box-shadow: none;
+  }
+}
+
+.paircast .icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paircast .glyph {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  flex: none;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.paircast .glyph circle,
+.paircast .glyph rect,
+.paircast .glyph .half-red,
+.paircast .glyph .half-blue {
+  stroke: none;
+}
+
+.paircast .glyph-red,
+.paircast .half-red {
+  color: var(--red);
+  fill: currentColor;
+}
+
+.paircast .glyph-blue,
+.paircast .half-blue {
+  color: var(--blue);
+  fill: currentColor;
+}
+
+.paircast .mark {
+  width: 33px;
+  height: 18px;
+  flex: none;
+}
+.paircast .mark-red {
+  fill: var(--red);
+}
+.paircast .mark-blue {
+  fill: var(--blue);
+}
+
+.paircast .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.paircast .row-fill > .btn {
+  flex: 1 1 8rem;
+  padding-inline: 0.6rem;
+  min-height: 52px;
+}
+
+.paircast .field {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+}
+
+.paircast .field input,
+.paircast .field select {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 0.9rem;
+  border: 1.5px solid #858a95;
+  border-radius: 10px;
+  background: var(--white);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.paircast .field input[aria-invalid] {
+  border: 2.5px solid var(--ink);
+}
+
+.paircast .field-error {
+  font-weight: 600;
+}
+
+.paircast .stepper {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: 44px 2.25rem 44px;
+  align-items: center;
+  text-align: center;
+}
+
+.paircast .stepper .btn {
+  padding: 0;
+  font-size: 1.4rem;
+}
+
+.paircast .stepper output {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.paircast .tag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 5px;
+  background: var(--ground);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.paircast .hint {
+  max-width: 60ch;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.paircast .fold summary {
+  display: list-item;
+  padding: 0.6rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paircast .fold p {
+  max-width: 60ch;
+  margin-bottom: 0.75rem;
+}
+
+/* ---------- home ---------- */
+
+.paircast .home {
+  display: grid;
+  align-content: center;
+  gap: 1.5rem;
+  min-height: 100dvh;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.paircast .home-intro h1 {
+  margin-left: -0.04em;
+  font-size: clamp(3rem, 17vw, 4.5rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.paircast .home-intro p {
+  max-width: 38ch;
+  margin-top: 0.5rem;
+}
+
+.paircast .home-return {
+  margin-top: 1rem;
+}
+
+.paircast .home-demo {
+  display: none;
+}
+
+.paircast .home-start {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.paircast .home-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.paircast .field .code-input {
+  font-weight: 700;
+  letter-spacing: 0.22em;
+}
+
+.paircast .home-screen {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px solid var(--line);
+}
+
+.paircast .home-screen h2 {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.paircast .home-screen p {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.paircast .home-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+@media (min-width: 860px) {
+  .paircast .home {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    grid-template-areas: "intro demo" "start demo";
+    gap: 2rem clamp(3rem, 7vw, 7rem);
+    max-width: 76rem;
+    padding: 2rem 3rem;
+  }
+  .paircast .home-intro {
+    grid-area: intro;
+  }
+  .paircast .home-intro h1 {
+    font-size: 5.5rem;
+  }
+  .paircast .home-start {
+    grid-area: start;
+  }
+  .paircast .home-demo {
+    display: block;
+    grid-area: demo;
+    align-self: center;
+  }
+  .paircast .home-demo .board {
+    --gap: 14px;
+    --word-max: 1.9rem;
+    --tile-min: 8.5rem;
+  }
+  .paircast .home-demo figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+}
+
+/* ---------- board ---------- */
+
+.paircast .board {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  --gap: 6px;
+  --word-max: 1.2rem;
+  --tile-min: 44px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(var(--tile-min), 1fr));
+  gap: var(--gap);
+  width: 100%;
+  container-type: inline-size;
+}
+
+.paircast .tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: max(15px, calc(var(--b) + 3px)) 1px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  /* Tile width, so the badge and the shape mark shrink together on dense boards. */
+  --tw: calc(100cqw / var(--cols) - var(--gap));
+  --b: clamp(13px, calc(var(--tw) * 0.28), 20px);
+  --g: clamp(8px, calc(var(--tw) * 0.2), 11px);
+}
+
+.paircast .word {
+  max-width: 100%;
+  font-size: clamp(
+    0.5rem,
+    calc((100cqw / var(--cols) - var(--gap) - 3px) / (var(--len) * 0.66)),
+    var(--word-max)
+  );
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.paircast .tile > .glyph {
+  position: absolute;
+  top: 6px;
+  left: calc(50% - var(--g) / 2);
+  width: var(--g);
+  height: var(--g);
+  color: inherit;
+}
+
+/* Untouched and playable: a slight edge says it can be pressed. */
+.paircast button.tile {
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.paircast button.tile:active:not([aria-disabled]) {
+  top: 2px;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .paircast button.tile:hover:not([aria-disabled], [aria-pressed="true"]) {
+    box-shadow: 0 0 0 2px var(--ink);
+  }
+}
+
+.paircast button.tile[aria-disabled] {
+  background: #f5f6f8;
+  color: var(--ink-soft);
+  box-shadow: none;
+  cursor: default;
+}
+
+.paircast .tile-red {
+  background: var(--red);
+  color: #fff;
+}
+.paircast .tile-blue {
+  background: var(--blue);
+  color: #fff;
+}
+/* A neutral stays white, but the outline sets it apart from an untouched word. */
+.paircast .tile-neutral:not(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.paircast .tile-hazard {
+  background: var(--ink);
+  color: #fff;
+}
+.paircast .tile-shared {
+  background: linear-gradient(135deg, var(--red) 50%, var(--blue) 50%);
+  color: #fff;
+}
+.paircast .tile-shared .half-red,
+.paircast .tile-shared .half-blue {
+  color: #fff;
+}
+
+/* Played in an earlier round: the owner stays readable, the word steps back. */
+.paircast .tile-claimed {
+  background: #dcdfe5;
+  color: var(--ink-soft);
+}
+.paircast .tile-claimed.tile-red {
+  background: var(--red-pale);
+  color: #7a1022;
+}
+.paircast .tile-claimed.tile-blue {
+  background: var(--blue-pale);
+  color: #173290;
+}
+.paircast .tile-claimed.tile-neutral:not(:focus-visible) {
+  outline: 1.5px solid var(--ink-soft);
+  outline-offset: -1.5px;
+}
+.paircast .tile-claimed .word {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.paircast .tile-claimed.tile-shared .half-red {
+  color: var(--red);
+}
+.paircast .tile-claimed.tile-shared .half-blue {
+  color: var(--blue);
+}
+
+.paircast .tile-by-red,
+.paircast button.tile-by-red {
+  box-shadow: 0 0 0 3px var(--red);
+}
+.paircast .tile-by-blue,
+.paircast button.tile-by-blue {
+  box-shadow: 0 0 0 3px var(--blue);
+}
+/* On its own color the ring moves inside, so neighbors stay separate. */
+.paircast .tile-fresh.tile-red.tile-by-red,
+.paircast .tile-fresh.tile-blue.tile-by-blue {
+  box-shadow: inset 0 0 0 3px currentColor;
+}
+.paircast .tile-by-both {
+  box-shadow:
+    -1.5px 0 0 1.5px var(--red),
+    1.5px 0 0 1.5px var(--blue);
+}
+
+.paircast .badge {
+  position: absolute;
+  top: max(2px, calc(var(--b) * 0.18));
+  display: grid;
+  place-items: center;
+  width: var(--b);
+  height: var(--b);
+  box-shadow: 0 0 0 1px #fff;
+  color: #fff;
+  font-size: max(0.625rem, calc(var(--b) * 0.65));
+  font-weight: 700;
+  line-height: 1;
+}
+.paircast .badge-red {
+  left: max(2px, calc(var(--b) * 0.18));
+  border-radius: 50%;
+  background: var(--red);
+}
+.paircast .badge-blue {
+  right: max(2px, calc(var(--b) * 0.18));
+  border-radius: 3px;
+  background: var(--blue);
+}
+
+/* The one staged moment: both teams' guesses count themselves out together. */
+.paircast .board-staged .badge {
+  animation: paircast-appear 0.25s ease-out both;
+  animation-delay: calc(var(--step) * 0.38s + 0.15s);
+}
+
+@keyframes paircast-appear {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+/* ---------- room bar ---------- */
+
+.paircast .room {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.paircast .bar {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: max(0.25rem, env(safe-area-inset-top)) 0.4rem 0.25rem 0.6rem;
+}
+
+.paircast .bar-home {
+  display: flex;
+  align-items: center;
+  margin-right: auto;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+}
+
+.paircast .bar-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.paircast .bar-state {
+  height: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.paircast .bar-state-on {
+  height: auto;
+  padding: 0.35rem 1rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.paircast .bar-code {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 479px) {
+  .paircast .room-intro .bar-name,
+  .paircast .room-game .bar-name {
+    display: none;
+  }
+}
+
+/* ---------- lobby ---------- */
+
+.paircast .lobby {
+  display: grid;
+  gap: 2rem;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem 1.75rem;
+}
+
+.paircast .invite {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.paircast .invite-qr {
+  padding: 6px 6px 4px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* Tap the code to blow it up for scanning across a room. */
+.paircast .qr-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+
+.paircast .qr-open span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.paircast .modal:has(.qr-big) {
+  width: min(40rem, calc(100vw - 1rem));
+}
+
+.paircast .qr-big {
+  display: block;
+  width: min(100%, max(12rem, calc(100dvh - 13rem)));
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  line-height: 0;
+}
+
+.paircast .qr-big svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.paircast .qr-big-code {
+  text-align: center;
+}
+
+.paircast .invite-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.paircast .invite-text {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.paircast .invite-code {
+  font-size: clamp(2.2rem, 11.5vw, 3.25rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.paircast .invite .btn {
+  flex: 1 1 auto;
+  padding-inline: 0.7rem;
+}
+
+.paircast .invite-note {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
+
+.paircast .invite-note [role="status"]:not(:empty) {
+  margin-right: 0.75rem;
+  font-weight: 700;
+}
+
+.paircast .invite-url {
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+  color: var(--ink-soft);
+}
+
+.paircast .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.paircast .section-head h1 {
+  font-size: 1.75rem;
+}
+
+.paircast .seat-prompt {
+  max-width: 60ch;
+  margin: 0.4rem 0 0.9rem;
+}
+
+.paircast .sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.paircast .side {
+  display: grid;
+  align-content: start;
+  padding: 0.9rem 0.7rem 0.7rem;
+  border-radius: 14px;
+  background: var(--white);
+}
+
+.paircast .side h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 1.5rem;
+}
+
+.paircast .side-red h2,
+.paircast .panel-red h2,
+.paircast .panel-red .score {
+  color: var(--red);
+}
+.paircast .side-blue h2,
+.paircast .panel-blue h2,
+.paircast .panel-blue .score {
+  color: var(--blue);
+}
+
+.paircast .side h3 {
+  margin: 0.9rem 0 0.4rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.paircast .side h3 small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
+.paircast .side ul {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.paircast .side ul + .btn-seat {
+  margin-top: 0.35rem;
+}
+
+.paircast .side-empty {
+  min-height: 44px;
+  padding-top: 0.6rem;
+  color: var(--ink-soft);
+}
+
+.paircast .btn-seat {
+  align-self: start;
+  width: 100%;
+  padding-inline: 0.3rem;
+  font-size: 0.9375rem;
+}
+.paircast .side-red .btn-seat {
+  box-shadow: inset 0 0 0 1.5px var(--red);
+  color: #b5142f;
+}
+.paircast .side-blue .btn-seat {
+  box-shadow: inset 0 0 0 1.5px var(--blue);
+  color: var(--blue);
+}
+
+.paircast .person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ground);
+  text-align: left;
+}
+
+.paircast .person .tag {
+  background: var(--white);
+}
+
+.paircast .person-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.paircast .person-edit {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+
+.paircast .watchers {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.paircast .watchers ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.paircast .watchers .person {
+  width: auto;
+  background: var(--white);
+}
+
+.paircast .watchers .person .tag {
+  background: var(--ground);
+}
+
+.paircast .lobby-seats .fold {
+  margin-top: 0.75rem;
+}
+
+.paircast .settings {
+  display: grid;
+  align-content: start;
+}
+
+.paircast .settings > h2 {
+  margin-bottom: 0.4rem;
+}
+
+.paircast .setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  min-height: 56px;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.paircast .setting small,
+.paircast .board-settings summary small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
+.paircast .board-settings {
+  border-top: 1px solid var(--line);
+}
+
+.paircast .board-settings summary small {
+  display: inline;
+  margin-left: 0.4rem;
+  font-size: 0.9375rem;
+}
+
+/* Says why a stepper is blocked and what unblocks it. */
+.paircast .setting .why,
+.paircast .fold .why {
+  flex: 1 0 100%;
+  max-width: 38ch;
+  margin: 0;
+  padding-bottom: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.paircast .setting select {
+  height: 44px;
+  padding: 0 0.6rem;
+  border: 1.5px solid #858a95;
+  border-radius: 10px;
+  background: var(--white);
+  font-weight: 600;
+}
+
+.paircast .mix {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 20px);
+  gap: 4px;
+  margin-top: 0.25rem;
+}
+
+.paircast .mix span {
+  height: 14px;
+  border-radius: 3px;
+}
+.paircast .mix-red {
+  background: var(--red);
+}
+.paircast .mix-blue {
+  background: var(--blue);
+}
+.paircast .mix-neutral {
+  background: var(--white);
+}
+.paircast .mix-hazard {
+  background: var(--ink);
+}
+.paircast .mix-shared {
+  background: linear-gradient(120deg, var(--red) 50%, var(--blue) 50%);
+}
+
+.paircast .fold .mix-text {
+  margin: 0.5rem 0 0.6rem;
+  font-size: 0.9375rem;
+}
+
+.paircast .switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--white);
+  cursor: pointer;
+}
+
+.paircast .switch::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: transform 0.15s;
+}
+
+.paircast .switch:checked {
+  background: var(--ink);
+}
+
+.paircast .switch:checked::before {
+  background: var(--white);
+  transform: translateX(24px);
+}
+
+.paircast .lobby-dock {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  min-height: 72px;
+  margin-top: auto;
+  padding: 0.6rem 1rem max(0.6rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--white);
+}
+
+.paircast .lobby-dock p {
+  min-width: 0;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.paircast .lobby-dock .btn {
+  flex: none;
+}
+
+@media (min-width: 900px) {
+  .paircast .lobby {
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    grid-template-areas: "invite seats" "settings seats";
+    grid-template-rows: auto 1fr;
+    gap: 2rem 3.5rem;
+    max-width: 70rem;
+    padding: 1.5rem 2rem 2.5rem;
+  }
+  .paircast .lobby-invite {
+    grid-area: invite;
+  }
+  .paircast .lobby-seats {
+    grid-area: seats;
+  }
+  .paircast .settings {
+    grid-area: settings;
+  }
+  .paircast .lobby .invite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paircast .lobby .invite-qr {
+    width: 13rem;
+  }
+  .paircast .sides {
+    gap: 1rem;
+  }
+  .paircast .side {
+    padding: 1.5rem;
+  }
+  .paircast .side h2 {
+    font-size: 2rem;
+  }
+  .paircast .section-head h1 {
+    font-size: 2.25rem;
+  }
+}
+
+/* Someone who followed a link needs a seat first, not another invite. */
+@media (max-width: 899px) {
+  .paircast .lobby:not(.lobby-host) .lobby-invite {
+    order: 1;
+  }
+}
+
+/* ---------- how to play ---------- */
+
+.paircast .guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+}
+
+.paircast .guide-steps {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.3rem;
+  list-style: decimal;
+}
+
+.paircast .guide-steps li::marker {
+  font-weight: 700;
+}
+
+.paircast .example {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border-radius: 12px;
+  background: var(--ground);
+}
+
+.paircast .example .board {
+  --tile-min: 60px;
+}
+
+.paircast .example .tile {
+  padding-top: 22px;
+}
+
+.paircast .example figcaption {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.paircast .key-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.3;
+}
+
+.paircast .key-list dt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.paircast .key-list .mark {
+  width: 22px;
+  height: 12px;
+}
+
+.paircast .intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 0.25rem 1rem 1.5rem;
+}
+
+.paircast .intro h2 {
+  margin-bottom: 0.7rem;
+}
+
+.paircast .intro-role {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.paircast .intro-red {
+  background: var(--red);
+}
+.paircast .intro-blue {
+  background: var(--blue);
+}
+
+.paircast .intro-role h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 1.6rem;
+}
+
+.paircast .intro-role .glyph {
+  color: inherit;
+}
+
+.paircast .intro .example {
+  order: -1;
+  background: var(--white);
+}
+
+.paircast .intro-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.paircast .intro-head h2 {
+  margin: 0;
+}
+
+.paircast .intro-head .btn {
+  flex: none;
+  padding-inline: 0.8rem;
+  font-size: 0.9375rem;
+}
+
+.paircast .intro .example .board {
+  padding: 0.35rem;
+  border-radius: 10px;
+  background: var(--ground);
+}
+
+.paircast .countdown strong {
+  display: inline-block;
+  min-width: 1.3em;
+  font-size: 1.5rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Phones: role and worked example fit above the countdown, the steps start right below. */
+@media (max-width: 899px) {
+  .paircast .intro {
+    gap: 0.9rem;
+    padding-bottom: 1rem;
+  }
+  .paircast .intro-role {
+    gap: 0.2rem;
+    padding: 0.7rem 0.9rem 0.8rem;
+    border-radius: 12px;
+  }
+  .paircast .intro-role h1 {
+    font-size: 1.35rem;
+  }
+  .paircast .intro-role p {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+  .paircast .intro-head {
+    margin-bottom: 0.45rem;
+  }
+  .paircast .intro .example {
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+  .paircast .intro .example .board {
+    --tile-min: 52px;
+  }
+  .paircast .intro .example figcaption {
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+  .paircast .intro .guide {
+    gap: 0.9rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .paircast .intro {
+    flex: 1;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-content: center;
+    gap: 3.5rem;
+    max-width: 70rem;
+    padding: 1.5rem 2rem;
+  }
+  .paircast .intro-role {
+    align-content: center;
+    gap: 1rem;
+    padding: 2.25rem;
+    font-size: 1.25rem;
+  }
+  .paircast .intro-role h1 {
+    font-size: 2.75rem;
+  }
+  .paircast .intro .guide {
+    font-size: 1.125rem;
+  }
+}
+
+/* ---------- game ---------- */
+
+.paircast .game {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "red blue" "status status" "board board" "dock dock";
+  width: 100%;
+}
+
+.paircast .panel {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.45rem 0.75rem 0.5rem;
+  background: var(--white);
+}
+
+.paircast .panel-red {
+  grid-area: red;
+  border-right: 1px solid var(--line);
+}
+.paircast .panel-blue {
+  grid-area: blue;
+}
+
+.paircast .panel-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.paircast .panel h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: 1.15rem;
+}
+
+.paircast .score {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.paircast .score small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.paircast .pips {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.paircast .pip {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+}
+.paircast .panel-blue .pip {
+  border-color: var(--blue);
+  border-radius: 2px;
+}
+.paircast .pip-done {
+  background: var(--red);
+}
+.paircast .panel-blue .pip-done {
+  background: var(--blue);
+}
+
+.paircast .clue {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.paircast .clue strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.paircast .clue-count {
+  flex: none;
+  font-weight: 650;
+}
+
+.paircast .panel-status {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.paircast .panel-ready {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.paircast .panel-ready::before {
+  content: "";
+  display: inline-block;
+  width: 0.35em;
+  height: 0.7em;
+  margin: 0 0.5em 0.1em 0.15em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.paircast .panel-people {
+  display: none;
+}
+
+.paircast .status {
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0.75rem 0.5rem;
+}
+
+.paircast .role {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.paircast .role-red {
+  background: var(--red);
+}
+.paircast .role-blue {
+  background: var(--blue);
+}
+.paircast .role .glyph {
+  color: inherit;
+}
+
+.paircast .directions {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.paircast .directions p {
+  max-width: 65ch;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.paircast .headline {
+  overflow-wrap: anywhere;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.paircast .game-over .headline {
+  font-size: 2.5rem;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+.paircast .headline-red {
+  color: var(--red);
+}
+.paircast .headline-blue {
+  color: var(--blue);
+}
+
+.paircast .timer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.paircast .timer-line {
+  width: 4rem;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.paircast .timer-line span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+.paircast .timer-text {
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.paircast .timer-low .timer-text {
+  background: var(--ink);
+  color: #fff;
+}
+
+.paircast .board-wrap {
+  grid-area: board;
+  display: grid;
+  min-width: 0;
+  padding: 0.2rem 0.5rem 0.6rem;
+}
+
+.paircast .board-wrap .board {
+  max-height: calc(var(--rows) * 8rem);
+}
+
+.paircast .dock {
+  grid-area: dock;
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  background: var(--ground);
+}
+
+.paircast .dock:empty {
+  display: none;
+}
+
+.paircast .dock > .btn {
+  width: 100%;
+}
+
+.paircast .dock-note,
+.paircast .submitted {
+  text-align: center;
+}
+
+/* What happens after the button above is pressed. */
+.paircast .after {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.paircast .clue-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.paircast .clue-field,
+.paircast .clue-ask,
+.paircast .clue-form .after {
+  grid-column: 1 / -1;
+}
+
+.paircast .clue-ask {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.paircast .clue-max {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.paircast .legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1rem 0.9rem;
+  font-size: 0.8125rem;
+}
+
+.paircast .legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.paircast .pick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  max-height: 5.25rem;
+  overflow-y: auto;
+}
+
+.paircast .pick-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 650;
+  text-transform: capitalize;
+}
+
+.paircast .pick-list small {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.paircast .pick-place {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: #fff;
+  font-size: 0.8125rem;
+}
+
+.paircast .pick-list-red .pick-place {
+  border-radius: 50%;
+  background: var(--red);
+}
+.paircast .pick-list-blue .pick-place {
+  border-radius: 3px;
+  background: var(--blue);
+}
+
+.paircast .latest {
+  max-width: 65ch;
+  line-height: 1.35;
+}
+
+.paircast .next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 48px;
+}
+
+.paircast .next .btn {
+  flex: 1;
+  max-width: 20rem;
+}
+
+@media (min-width: 900px) {
+  .paircast .room-game {
+    height: 100dvh;
+    min-height: 40rem;
+  }
+  .paircast .game {
+    grid-template-columns: clamp(12rem, 17vw, 17rem) minmax(0, 1fr) clamp(
+        12rem,
+        17vw,
+        17rem
+      );
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "red status blue" "red board blue" "red dock blue";
+    min-height: 0;
+  }
+  .paircast .panel {
+    gap: 0.9rem;
+    padding: 1.5rem 1.25rem;
+    border: 0;
+    overflow-y: auto;
+  }
+  .paircast .panel-red {
+    border-radius: 0 16px 0 0;
+  }
+  .paircast .panel-blue {
+    border-radius: 16px 0 0 0;
+  }
+  .paircast .panel-top {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .paircast .panel h2 {
+    font-size: 1.75rem;
+  }
+  .paircast .score {
+    font-size: 5.5rem;
+    letter-spacing: -0.05em;
+  }
+  .paircast .score small {
+    font-size: 1.5rem;
+    letter-spacing: 0;
+  }
+  .paircast .pips {
+    display: flex;
+  }
+  .paircast .clue {
+    display: grid;
+    font-size: 1.5rem;
+  }
+  .paircast .clue-count {
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+  .paircast .panel-status {
+    font-size: 1rem;
+  }
+  .paircast .panel-people {
+    display: grid;
+    gap: 0.2rem;
+    margin-top: 0.5rem;
+    overflow-wrap: anywhere;
+  }
+  .paircast .status {
+    padding: 0.75rem 1.75rem;
+  }
+  .paircast .role {
+    font-size: 1rem;
+  }
+  .paircast .headline {
+    font-size: 1.75rem;
+  }
+  .paircast .directions p {
+    font-size: 1.125rem;
+  }
+  .paircast .game-over .headline {
+    font-size: 3.5rem;
+  }
+  .paircast .timer-line {
+    width: 9rem;
+  }
+  .paircast .timer-text {
+    font-size: 1.5rem;
+  }
+  .paircast .board-wrap {
+    min-height: 0;
+    padding: 0.25rem 1.75rem 0.75rem;
+  }
+  .paircast .board-wrap .board {
+    --gap: 10px;
+    --word-max: 1.9rem;
+    max-height: none;
+  }
+  .paircast .dock {
+    position: static;
+    justify-items: center;
+    padding: 0.5rem 1.75rem 1.25rem;
+  }
+  .paircast .dock > .btn {
+    width: auto;
+    min-width: 16rem;
+  }
+  .paircast .dock > .row-fill,
+  .paircast .next {
+    width: min(100%, 32rem);
+  }
+  .paircast .clue-form {
+    width: min(100%, 32rem);
+  }
+  /* Typed clues: field, number and button share one line to leave the board room. */
+  .paircast .clue-form:has(.clue-field) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.3rem 1.25rem;
+    width: min(100%, 48rem);
+  }
+  .paircast .clue-form .clue-field {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .paircast .clue-form:has(.clue-field) .clue-ask {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+}
+
+/*
+  Phones: tighter chrome so a 6×6 board and its dock fit with as little scrolling
+  as possible. Tiles keep their 44px minimum, and no text drops below 13px.
+*/
+@media (max-width: 479px) {
+  .paircast .bar {
+    padding-top: max(0.1rem, env(safe-area-inset-top));
+    padding-bottom: 0.1rem;
+  }
+  .paircast .panel {
+    gap: 0.05rem;
+    padding: 0.35rem 0.75rem 0.4rem;
+  }
+  .paircast .status {
+    gap: 0.3rem 0.75rem;
+    padding: 0.5rem 0.75rem 0.35rem;
+  }
+  .paircast .headline {
+    font-size: 1.125rem;
+  }
+  .paircast .game-over .headline {
+    font-size: 2.25rem;
+  }
+  .paircast .timer-line {
+    width: 2.5rem;
+  }
+  .paircast .board-wrap {
+    padding: 0.15rem 0.5rem 0.4rem;
+  }
+  .paircast .dock {
+    gap: 0.4rem;
+    padding: 0.4rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .paircast .dock > .btn,
+  .paircast .dock .row-fill > .btn,
+  .paircast .next .btn,
+  .paircast .clue-form .btn-main {
+    min-height: 48px;
+  }
+  .paircast .after {
+    font-size: 0.8125rem;
+  }
+  .paircast .pick-list {
+    max-height: 3.4rem;
+  }
+}
+
+/* Five or six rows on a short phone: secondary lines leave the layout but stay
+   available to screen readers, and the pick list becomes one scrolling line. */
+@media (max-width: 479px) and (max-height: 700px) {
+  .paircast .game-tall .board {
+    --gap: 4px;
+  }
+  .paircast .game-tall .board-wrap {
+    padding-block: 0.1rem 0.25rem;
+  }
+  .paircast .game-tall .status {
+    gap: 0.15rem 0.75rem;
+    padding-block: 0.3rem 0.2rem;
+  }
+  .paircast .game-tall .role {
+    padding-block: 0;
+    font-size: 0.8125rem;
+  }
+  .paircast .game-tall .timer-text {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .paircast .game-tall .headline {
+    font-size: 1rem;
+  }
+  .paircast .game-tall .timer-line {
+    display: none;
+  }
+  .paircast .game-tall .directions p,
+  .paircast .game-tall .after,
+  .paircast .game-tall .panel-status,
+  .paircast .game-tall .clue-field > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .paircast .game-tall .clue-field input {
+    height: 44px;
+  }
+  .paircast .game-tall .clue-ask {
+    font-size: 0.875rem;
+  }
+  .paircast .game-tall .pick-list {
+    flex-wrap: nowrap;
+    max-height: none;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .paircast .game-tall .pick-list li {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 479px) and (max-height: 600px) {
+  .paircast .game .after {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .paircast .timer-line {
+    display: none;
+  }
+}
+
+/* ---------- dialogs ---------- */
+
+.paircast .modal {
+  width: min(32rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.paircast .modal::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.paircast .modal-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem 1.25rem;
+}
+
+.paircast .modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-right: -0.6rem;
+}
+
+.paircast .modal-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+}
+
+.paircast .modal .invite {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+
+.paircast .modal .invite-qr {
+  padding: 0;
+}
+
+.paircast .choice-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.paircast .choice[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.paircast .roster li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.paircast .roster-role {
+  margin-left: auto;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.paircast .history ol {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 14rem;
+  padding-left: 1.75rem;
+  list-style: decimal;
+  overflow-y: auto;
+}
+
+.paircast .replace-form {
+  display: grid;
+  gap: 0.75rem;
+  padding-bottom: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paircast *,
+  .paircast *::before,
+  .paircast *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

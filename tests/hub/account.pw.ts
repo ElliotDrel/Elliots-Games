@@ -1,0 +1,204 @@
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { expect, type Page, test } from "@playwright/test";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const db = new PGlite();
+
+test.beforeAll(async () => {
+  await db.exec(`
+    create role authenticated;
+    create role anon;
+    create role service_role bypassrls;
+    create schema auth;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+    $$;
+  `);
+  await db.exec(await readFile("supabase/migrations/20261227000000_games_hub.sql", "utf8"));
+});
+test.afterAll(() => db.close());
+
+// Mock delivery and the Supabase HTTP layer. Every group and history request
+// still executes the real migration as the user authenticated by this browser.
+async function fakeAccount(page: Page, email: string) {
+  const id = randomUUID();
+  const accessToken = randomUUID();
+  const code = randomUUID();
+  let challenge = "";
+  let callback = "";
+  await db.query("insert into auth.users values ($1)", [id]);
+  await page.route("**/auth/v1/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.pathname === "/auth/v1/logout") return route.fulfill({ status: 204 });
+    if (url.pathname === "/auth/v1/otp" || url.pathname === "/auth/v1/authorize") {
+      const oauth = url.pathname === "/auth/v1/authorize";
+      if (oauth) expect(url.searchParams.get("provider")).toBe("google");
+      else expect(req.postDataJSON().email).toBe(email);
+      challenge = oauth
+        ? url.searchParams.get("code_challenge")
+        : req.postDataJSON().code_challenge;
+      const link = new URL(url.searchParams.get("redirect_to") ?? "");
+      expect(link.origin).toBe(url.origin);
+      link.searchParams.set("code", code);
+      callback = link.href;
+      if (oauth) return route.fulfill({ status: 302, headers: { location: callback } });
+      return route.fulfill({ json: {} });
+    }
+    expect(url.pathname).toBe("/auth/v1/token");
+    const body = req.postDataJSON();
+    expect(body.auth_code).toBe(code);
+    expect(createHash("sha256").update(body.code_verifier).digest("base64url")).toBe(challenge);
+    await route.fulfill({
+      json: {
+        access_token: accessToken,
+        refresh_token: randomUUID(),
+        token_type: "bearer",
+        expires_in: 3600,
+        user: { id, email, aud: "authenticated", app_metadata: {}, user_metadata: {} },
+      },
+    });
+  });
+  await page.route("**/rest/v1/rpc/**", async (route) => {
+    const req = route.request();
+    expect(req.headers().authorization).toBe(`Bearer ${accessToken}`);
+    const rpc = new URL(req.url()).pathname.split("/").at(-1);
+    const args = req.postDataJSON();
+    expect(rpc).toMatch(/^hub_[a-z_]+$/);
+    const params = Object.keys(args).map((name, i) => {
+      expect(name).toMatch(/^p_[a-z_]+$/);
+      return `${name} => $${i + 1}`;
+    });
+    const values = Object.values(args).map((v) =>
+      v && typeof v === "object" ? JSON.stringify(v) : v,
+    );
+    try {
+      const result = await db.transaction(async (tx) => {
+        await tx.exec("set local role authenticated");
+        await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [id]);
+        const { rows } = await tx.query<{ result: unknown }>(
+          `select public.${rpc}(${params.join(",")}) as result`,
+          values,
+        );
+        return rows[0].result;
+      });
+      if (!result) return route.fulfill({ status: 204 });
+      return route.fulfill({ json: result });
+    } catch (e) {
+      const { code, message } = e as Error & { code: string };
+      return route.fulfill({ status: 400, json: { code, message } });
+    }
+  });
+  return async () => {
+    await page.getByLabel("Or get a sign-in link by email").fill(email);
+    await button(page, "Email me a link").click();
+    await expect(page.getByText("We sent a sign-in link", { exact: false })).toBeVisible();
+    await page.goto(callback);
+  };
+}
+
+test("guest upload, QR invitation, approved claim and equal removal rights", async ({
+  page: a,
+  browser,
+}) => {
+  const b = await browser.newPage();
+  const signInA = await fakeAccount(a, "alex@example.test");
+  await fakeAccount(b, "bea@example.test");
+  await a.goto("/groups");
+  await a.getByLabel("Group name").fill("Friday Night");
+  await a.getByLabel("Who’s in it?").fill("Alex, Bea");
+  await button(a, "Create group").click();
+  await expect(a.getByRole("heading", { name: "Friday Night" })).toBeVisible();
+  const group = a.url();
+  await a.getByRole("link", { name: "Manic Minute" }).click();
+  await button(a, "Groups & scores").click();
+  await button(a, "Give Bea a point").click();
+  a.once("dialog", (dialog) => dialog.accept());
+  await button(a, "Finish game").click();
+  await expect(a.getByRole("navigation").getByText("See results")).toBeVisible();
+  expect((await db.query("select id from games_hub.sessions")).rows).toHaveLength(0);
+
+  await a.goto("/settings");
+  await signInA();
+  await expect(a.getByRole("link", { name: /Friday Night/ })).toBeVisible();
+  await a.goto("/settings");
+  await expect(a.getByText("1 group and 1 finished game, all synced.")).toBeVisible();
+  await a.goto(group);
+  await button(a, "Invite with a QR code").click();
+  await expect(a.getByRole("img", { name: "QR code to join Friday Night" })).toHaveJSProperty(
+    "naturalWidth",
+    640,
+  );
+  const invite = await a.getByLabel("Invite link").inputValue();
+
+  await b.goto(invite);
+  await button(b, "Continue with Google").click();
+  await button(b, "Join the group").click();
+  await expect(b).toHaveURL(group);
+  await expect(b.locator(".hub-games a")).toContainText("Bea won");
+  const bea = b.locator(".hub-people li").filter({ hasText: "Bea" });
+  await bea.getByRole("button", { name: "This is me" }).click();
+  await button(b, "I’m Bea").click();
+  await expect(bea).toContainText("Waiting for confirmation");
+  await expect(button(b, "Confirm who Bea is")).toHaveCount(0);
+
+  await a.reload();
+  await button(a, "Confirm who Bea is").click();
+  await button(a, "Yes, that’s Bea").click();
+  await expect(a.locator(".hub-people li").filter({ hasText: "Bea" })).toContainText(
+    "Has an account",
+  );
+  await b.reload();
+  await expect(bea).toContainText("You");
+  await b.getByText("2 people have access").click();
+  await button(b, "Remove").click();
+  await b.getByRole("group", { name: "Remove" }).getByRole("button", { name: "Remove" }).click();
+  await expect(b.getByText("2 people have access")).toHaveCount(0);
+  await a.reload();
+  await expect(a.getByRole("heading", { name: "This group isn’t here" })).toBeVisible();
+  await a.goto(invite);
+  await button(a, "Join the group").click();
+  await expect(a.getByRole("main").getByRole("alert")).toContainText("new QR code");
+  await b.goto("/settings");
+  await button(b, "Sign out").click();
+  await expect(b.getByText("0 groups and 0 finished games saved", { exact: false })).toBeVisible();
+  await b.close();
+});
+
+test("an account change in another tab closes an active game before it can save to the next person", async ({
+  page,
+  context,
+}) => {
+  const signInFirst = await fakeAccount(page, "first@example.test");
+  await page.goto("/settings");
+  await signInFirst();
+  await page.waitForURL("**/groups");
+  await page.goto("/settings");
+  await expect(button(page, "Sign out")).toBeVisible();
+  const game = await context.newPage();
+  await game.route("**/rest/v1/rpc/**", (route) =>
+    route.fulfill({ json: { sessions: [], groups: [] } }),
+  );
+  await game.goto("/manic-minute");
+  await button(game, "Groups & scores").click();
+  await game.getByLabel("Player name").fill("First player");
+  await button(game, "Add player").click();
+  await button(game, "Give First player a point").click();
+  await expect(button(game, "Finish game")).toBeVisible();
+  await button(page, "Sign out").click();
+  await expect(game).toHaveURL("http://127.0.0.1:3357/");
+  await expect(button(game, "Finish game")).toHaveCount(0);
+  const signInSecond = await fakeAccount(page, "second@example.test");
+  await signInSecond();
+  await page.waitForURL("**/groups");
+  await page.goto("/settings");
+  await expect(page.getByText("second@example.test")).toBeVisible();
+  await game.goto("/manic-minute");
+  await button(game, "Groups & scores").click();
+  await expect(button(game, "Add player")).toBeVisible();
+  await expect(game.getByText("First player", { exact: true })).toHaveCount(0);
+  await game.close();
+});

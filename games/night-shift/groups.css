@@ -1,0 +1,332 @@
+.night-shift {
+	.ns-crew p,
+	.ns-crew dd {
+		margin: 0;
+	}
+
+	.ns-crew small {
+		display: block;
+		font-size: 0.75rem;
+		font-weight: 400;
+		opacity: 0.75;
+	}
+
+	.ns-crew button,
+	.ns-crew input,
+	.ns-crew select,
+	.ns-crew summary {
+		min-height: 44px;
+	}
+
+	.ns-crew input:not([type="checkbox"]),
+	.ns-crew select {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		padding: 0 12px;
+		border: 1px solid var(--line);
+		border-radius: 2px;
+		background: var(--paper);
+		color: var(--ink);
+		font: inherit;
+	}
+
+	.ns-crew :focus-visible {
+		outline: 3px solid var(--teal);
+		outline-offset: 2px;
+	}
+
+	.ns-inline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.ns-inline > select {
+		flex: 1;
+		width: auto;
+	}
+
+	.ns-error,
+	.ns-crew .ns-danger p {
+		color: var(--red);
+	}
+
+	.ns-crew .ns-delete {
+		border-color: var(--red);
+		background: var(--red);
+		color: var(--paper);
+	}
+
+	.ns-crew .ns-replay {
+		text-align: left;
+		padding-block: 8px;
+	}
+
+	.ns-names {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.ns-names button[aria-pressed] {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 14px 4px 8px;
+		border: 1px solid var(--line);
+		border-radius: 2px;
+		background: transparent;
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+
+	.ns-names button[aria-pressed="true"] {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.ns-num {
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		flex: none;
+		border-radius: 50%;
+		font-family: var(--display);
+	}
+
+	.ns-names [aria-pressed="true"] .ns-num {
+		background: var(--gold);
+		color: var(--ink);
+	}
+
+	.ns-add {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+	}
+
+	.ns-crew .ns-add input {
+		grid-column: 1 / -1;
+	}
+
+	/* The museum rotunda: seats as arched brass plaques round an inlaid floor. */
+	.ns-ring {
+		position: relative;
+		flex: none;
+		width: 100%;
+		max-width: 420px;
+		aspect-ratio: 1;
+		margin: 0 auto;
+	}
+
+	.ns-rotunda {
+		position: absolute;
+		inset: 24%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		border: 3px double var(--gold);
+		border-radius: 50%;
+		outline: 1px solid var(--gold);
+		outline-offset: 7px;
+		background: repeating-conic-gradient(
+			from -7.5deg,
+			color-mix(in srgb, var(--gold) 16%, transparent) 0 15deg,
+			transparent 0 30deg
+		);
+		text-align: center;
+		font-size: 0.75rem;
+	}
+
+	.ns-rotunda strong {
+		font-family: var(--display);
+		font-size: 2.5rem;
+		line-height: 1;
+	}
+
+	.ns-crew .ns-seat {
+		position: absolute;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 20%;
+		height: 19%;
+		min-height: 0;
+		padding: 3px;
+		transform: translate(-50%, -50%);
+		border: 1px solid var(--gold);
+		border-radius: 999px 999px 3px 3px;
+		background: var(--ink);
+		color: var(--paper);
+		font-size: 0.75rem;
+		line-height: 1.1;
+		touch-action: none;
+		user-select: none;
+		cursor: grab;
+	}
+
+	.ns-seat b {
+		font-family: var(--display);
+		font-size: 1.1rem;
+		color: var(--gold);
+	}
+
+	.ns-seat span {
+		display: -webkit-box;
+		max-width: 100%;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	.ns-crew .ns-seat[aria-pressed="true"] {
+		background: var(--teal);
+		outline: 3px solid var(--gold);
+	}
+
+	.ns-crew .ns-seat[data-dragging] {
+		z-index: 1;
+		cursor: grabbing;
+	}
+
+	.ns-crew .ns-empty {
+		border-style: dashed;
+		background: transparent;
+		cursor: default;
+	}
+
+	.ns-switch {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 44px;
+		border-block: 1px solid var(--line);
+	}
+
+	.ns-crew .ns-switch input {
+		appearance: none;
+		position: relative;
+		width: 52px;
+		margin: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.ns-crew .ns-switch input::before,
+	.ns-crew .ns-switch input::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		translate: 0 -50%;
+		border-radius: 999px;
+	}
+
+	.ns-crew .ns-switch input::before {
+		inset-inline: 0;
+		height: 30px;
+		border: 1px solid var(--ink);
+	}
+
+	.ns-crew .ns-switch input::after {
+		left: 5px;
+		width: 22px;
+		height: 22px;
+		background: var(--ink);
+	}
+
+	.ns-crew .ns-switch input:checked::before {
+		border-color: var(--teal);
+		background: var(--teal);
+	}
+
+	.ns-crew .ns-switch input:checked::after {
+		left: 25px;
+		background: var(--paper);
+	}
+
+	.ns-title {
+		overflow-wrap: anywhere;
+	}
+
+	.ns-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ns-list li {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.ns-player {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.ns-player span {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.ns-stats {
+		width: 100%;
+		border-collapse: collapse;
+		text-align: right;
+	}
+
+	.ns-stats th,
+	.ns-stats td {
+		padding: 8px 4px;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+
+	.ns-stats th:first-child {
+		text-align: left;
+		overflow-wrap: anywhere;
+	}
+
+	.ns-crew .ns-stats thead th {
+		font-size: 0.8rem;
+	}
+
+	.ns-game summary {
+		cursor: pointer;
+	}
+
+	.ns-game summary strong {
+		font-family: var(--display);
+		font-size: 1.15rem;
+	}
+
+	.ns-game dt {
+		margin-top: 8px;
+		font-weight: 700;
+	}
+
+	.ns-guest {
+		display: flex;
+		max-width: 100%;
+	}
+
+	.ns-crew .ns-guest .quiet {
+		flex: none;
+		min-width: 44px;
+		padding: 0;
+	}
+
+	.ns-crew .ns-guest small {
+		flex: none;
+	}
+}

@@ -1,0 +1,342 @@
+/* Homepage design 1, the box stack. Type, wall and ink come from the site theme.
+   The boxes keep their own colors. Heights are in rem so larger text still fits. */
+.home {
+  --edge: #1b2350;
+  max-width: 1080px;
+  margin: auto;
+  padding-top: 6px;
+}
+.home .title {
+  font-size: clamp(2rem, 10.2vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+.home .by {
+  max-width: 36ch;
+  margin-top: 14px;
+  font-size: 1.1rem;
+}
+.quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Search */
+.home .find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0 26px;
+  padding: 0 14px;
+  border: 3px solid var(--edge);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--edge);
+  box-shadow: 0 4px 0 var(--edge);
+}
+.home .find:focus-within {
+  outline: 3px solid var(--edge);
+  outline-offset: 3px;
+  box-shadow: 0 4px 0 #e8432e;
+}
+.find svg {
+  flex: none;
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.home .find input[type="search"] {
+  flex: 1;
+  min-height: 54px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: 1.06rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.home .none {
+  padding: 30px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* Each game's colors and lettering, shared by its box and the machine's prize card */
+.game[data-box="manic-minute"] {
+  --box: #d63822;
+  --label: #fff;
+  --on-label: #b82613;
+  --lettering: "Titan One", sans-serif;
+  --size: 1.75rem;
+}
+.game[data-box="mafia"] {
+  --box: #232a5c;
+  --label: #f6d9c4;
+  --on-label: #232a5c;
+  --lettering: "Abril Fatface", serif;
+  --size: 2.7rem;
+}
+.game[data-box="night-shift"] {
+  --box: #ffc22e;
+  --label: #1b2350;
+  --on-label: #fff;
+  --lettering: "Monoton", sans-serif;
+  --size: 1.55rem;
+}
+.game[data-box="paircast"] {
+  --box: #fff;
+  --label: #1b2350;
+  --on-label: #fff;
+  --lettering: "Righteous", sans-serif;
+  --size: 2.1rem;
+}
+
+/* The stack. The spine comes first in the page so the keyboard reaches it before the lid. */
+.box {
+  display: flex;
+  flex-direction: column-reverse;
+  margin-inline: var(--left) var(--right);
+  transform: rotate(var(--lean));
+  transition:
+    transform 0.5s cubic-bezier(0.5, -0.2, 0.3, 1),
+    opacity 0.3s,
+    margin 0.4s;
+}
+.box[inert] {
+  margin-bottom: calc(var(--tall) * -1);
+  opacity: 0;
+  transform: translateX(120vw) rotate(14deg);
+}
+.box[data-box="manic-minute"] {
+  --tall: 6rem;
+  --left: 14px;
+  --right: 4px;
+  --lean: -1.2deg;
+}
+.box[data-box="mafia"] {
+  --tall: 5.25rem;
+  --left: 0px;
+  --right: 22px;
+  --lean: 0.5deg;
+}
+.box[data-box="night-shift"] {
+  --tall: 4.65rem;
+  --left: 30px;
+  --right: 8px;
+  --lean: -0.4deg;
+}
+.box[data-box="paircast"] {
+  --tall: 5.75rem;
+  --left: 4px;
+  --right: 0px;
+  --lean: 0deg;
+}
+.home .name {
+  font: inherit;
+}
+.home .spine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  height: var(--tall);
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 5px;
+  background: var(--box);
+  color: var(--label);
+  text-align: left;
+  box-shadow:
+    inset 0 -9px 0 rgb(0 0 0 / 0.2),
+    inset 0 5px 0 rgb(255 255 255 / 0.22),
+    0 5px 0 -1px rgb(20 40 70 / 0.35);
+}
+.home .spine b {
+  font-family: var(--lettering);
+  font-size: var(--size);
+  font-weight: 400;
+  line-height: 0.9;
+}
+.home .spine small {
+  max-width: 6.5em;
+  overflow-wrap: normal;
+  text-wrap: wrap;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: right;
+}
+.box[data-box="manic-minute"] b {
+  transform: rotate(-2deg);
+}
+.box[data-box="night-shift"] b {
+  white-space: nowrap;
+}
+/* Measured from the right so the label always sits on color. */
+.box[data-box="paircast"] .spine {
+  background: linear-gradient(
+    102deg,
+    #fff calc(100% - var(--stripe, 8.1rem)),
+    #d63822 calc(100% - var(--stripe, 8.1rem)) calc(100% - 3.6rem),
+    #1f63d6 calc(100% - 3.6rem)
+  );
+}
+.home .box[data-box="paircast"] small {
+  color: #fff;
+}
+@media (hover: hover) {
+  .spine {
+    transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .spine:hover {
+    transform: translateX(-8px);
+  }
+}
+
+/* The front of an open box */
+.lid {
+  display: grid;
+  grid-template-rows: 0fr;
+  scroll-margin: 16px;
+  transition: grid-template-rows 0.45s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.box[data-open] .lid {
+  grid-template-rows: 1fr;
+}
+.lid > div {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0.4s;
+}
+.box[data-open] .lid > div {
+  visibility: visible;
+}
+.front {
+  padding: 14px;
+  border-radius: 5px 5px 0 0;
+  background: var(--box);
+  color: var(--label);
+}
+.front svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1.75;
+  border-radius: 4px;
+}
+.home .front p {
+  margin: 12px 2px 14px;
+  font-size: 1.08rem;
+  line-height: 1.4;
+}
+.front p span {
+  display: block;
+  font-size: 1rem;
+}
+.home .play,
+.home .crew {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+.home .play {
+  min-height: 54px;
+  padding: 8px 14px;
+  background: var(--label);
+  color: var(--on-label);
+  font-size: 1.08rem;
+}
+.home .play:focus-visible {
+  outline-offset: -9px;
+  outline-color: var(--on-label);
+}
+.shelf {
+  position: relative;
+  z-index: -1;
+  height: 26px;
+  margin: 0 -14px;
+  background: #fff;
+  box-shadow:
+    inset 0 -8px 0 #cfe0e6,
+    0 14px 0 -6px rgb(20 40 70 / 0.18);
+}
+
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 34px 0 20px;
+}
+.home .under p {
+  flex: 1 1 11rem;
+  max-width: 34ch;
+}
+.home .crew {
+  min-height: 48px;
+  max-width: 100%;
+  padding: 8px 18px;
+  background: var(--edge);
+  color: #fff;
+}
+
+@media (min-width: 900px) {
+  .home {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 0 70px;
+    align-items: start;
+    padding-top: 44px;
+  }
+  .shelf {
+    margin: 0;
+  }
+  .under {
+    grid-column: 2;
+  }
+  .home .title {
+    font-size: clamp(2.7rem, 5.1vw, 3.55rem);
+  }
+  .home .spine small {
+    max-width: none;
+  }
+  .box[data-box="paircast"] {
+    --stripe: 11rem;
+  }
+}
+@media (max-width: 359px) {
+  .box[data-box="night-shift"] {
+    --left: 14px;
+    --size: 1.3rem;
+  }
+}
+@media (scripting: none) {
+  .lid {
+    grid-template-rows: 1fr;
+  }
+  .lid > div {
+    visibility: visible;
+  }
+}
+/* A tiny duration rather than none, so the open box still scrolls into view when it finishes. */
+@media (prefers-reduced-motion: reduce) {
+  .home *,
+  .box {
+    transition-duration: 0.01ms;
+  }
+}

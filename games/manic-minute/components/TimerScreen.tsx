@@ -1,0 +1,174 @@
+"use client";
+
+import { type Dispatch, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { ROUND_SECONDS } from "@/games/manic-minute/config";
+import { vibrate } from "@/games/manic-minute/game/device";
+import { playBell, playBuzzer, playTick, unlockAudio } from "@/games/manic-minute/game/sound";
+import type { Action, Card, State } from "@/games/manic-minute/game/state";
+import { useCountdown } from "@/games/manic-minute/game/useCountdown";
+import { useTapGuard } from "@/games/manic-minute/game/useTapGuard";
+import Icon from "./Icon";
+import Sheet from "./Sheet";
+import TopicCard from "./TopicCard";
+
+type Props = { state: State; card: Card; dispatch: Dispatch<Action>; notice: ReactNode };
+
+const DURATION = ROUND_SECONDS * 1000;
+
+export default function TimerScreen({ state, card, dispatch, notice }: Props) {
+	const [bellRang, setBellRang] = useState(false);
+	const [cardOpen, setCardOpen] = useState(false);
+	const closeCard = useCallback(() => setCardOpen(false), []);
+	// The tap that pressed Start must not ring the bell at 1:00.
+	const ringGuard = useTapGuard(400);
+	// The tap that rang the bell must not also hit Resume or Skip, which appear under it.
+	const actionGuard = useTapGuard(600);
+	const finishTimer = useRef(0);
+
+	const onDone = useCallback(() => {
+		playBuzzer();
+		dispatch({ type: "clock", label: "Time up", remaining: 0 });
+		vibrate([300, 100, 300]);
+		// Let the buzzer land before switching screens.
+		finishTimer.current = window.setTimeout(() => dispatch({ type: "finish" }), 900);
+	}, [dispatch]);
+	useEffect(() => () => window.clearTimeout(finishTimer.current), []);
+
+	const { status, remaining, pause, resume } = useCountdown(DURATION, onDone);
+	const seconds = Math.ceil(remaining / 1000);
+	const urgent = status === "running" && seconds <= 10;
+
+	// Pause quietly if the phone leaves the page (call, notification shade, app switch),
+	// so the round can't expire unseen.
+	useEffect(() => {
+		const onHide = () => {
+			const left = document.visibilityState === "hidden" ? pause() : null;
+			if (left !== null) {
+				dispatch({ type: "clock", label: "Paused", remaining: left });
+				setBellRang(false);
+				actionGuard.arm();
+			}
+		};
+		document.addEventListener("visibilitychange", onHide);
+		return () => document.removeEventListener("visibilitychange", onHide);
+	}, [pause, actionGuard, dispatch]);
+
+	// Tick through the last five seconds.
+	const lastTick = useRef(seconds);
+	useEffect(() => {
+		if (status !== "running" || seconds === lastTick.current) return;
+		lastTick.current = seconds;
+		if (seconds <= 5 && seconds > 0) playTick(seconds <= 3);
+	}, [seconds, status]);
+
+	const ring = () => {
+		if (!ringGuard.ready()) return;
+		const left = pause();
+		if (left === null) return;
+		dispatch({ type: "clock", label: "Bell", remaining: left });
+		actionGuard.arm();
+		setBellRang(true);
+		playBell();
+		vibrate(120);
+	};
+
+	const guarded = (fn: () => void) => () => {
+		if (!actionGuard.ready()) return;
+		unlockAudio();
+		fn();
+	};
+
+	const topic = card[state.pick ?? 0];
+	const mm = Math.floor(seconds / 60);
+	const ss = String(seconds % 60).padStart(2, "0");
+
+	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: onClick only unlocks audio on a real gesture. Keyboard activation of any button inside also fires a bubbling click, so no key handler is needed.
+		<main
+			className="timer"
+			data-status={status}
+			data-urgent={urgent || undefined}
+			// pointerdown rings instantly; the click that follows is a real user gesture, which
+			// iOS needs before it lets audio start or recover.
+			onPointerDown={ring}
+			onClick={unlockAudio}
+		>
+			{notice}
+			<button
+				type="button"
+				className="timer__topic"
+				onPointerDown={(e) => e.stopPropagation()}
+				onClick={() => setCardOpen(true)}
+			>
+				<span className="timer__label">
+					Topic <Icon name="expand" size={14} />
+				</span>
+				<span className="timer__topic-text">{topic}</span>
+			</button>
+
+			{status === "paused" ? (
+				<section className="paused" onPointerDown={(e) => e.stopPropagation()}>
+					{bellRang && (
+						<div className="paused__bell">
+							<Icon name="bell" size={56} />
+						</div>
+					)}
+					<h2 className="paused__title">{bellRang ? "Good call?" : "Paused"}</h2>
+					<p className="paused__time">
+						{mm}:{ss} left
+					</p>
+					{bellRang && (
+						<p className="paused__help">
+							If most of you agree, whoever rang the bell takes over. Otherwise, the speaker keeps going.
+						</p>
+					)}
+					<div className="stack paused__actions">
+						<button
+							type="button"
+							className="btn btn--primary btn--xl"
+							onClick={guarded(() => {
+								const left = resume();
+								if (left !== null) dispatch({ type: "clock", label: "Resumed", remaining: left });
+							})}
+						>
+							<Icon name="play" /> Resume
+						</button>
+						<button type="button" className="btn btn--ghost" onClick={guarded(() => dispatch({ type: "skip" }))}>
+							Skip this card
+						</button>
+					</div>
+				</section>
+			) : (
+				<>
+					<div className="timer__face">
+						<div className="timer__num" role="timer">
+							{status === "done" ? "0" : seconds}
+						</div>
+						<div className="bar" aria-hidden="true">
+							<div className="bar__fill" style={{ transform: `scaleX(${remaining / DURATION})` }} />
+						</div>
+					</div>
+					{status === "done" ? (
+						<p className="timer__done">Time!</p>
+					) : (
+						<>
+							<button type="button" className="btn btn--bell btn--xl" onClick={ring}>
+								<Icon name="bell" /> Bell
+							</button>
+							<p className="timer__hint">Tap the timer to ring the bell</p>
+						</>
+					)}
+				</>
+			)}
+
+			{cardOpen && (
+				<Sheet label="Card" tapToClose onClose={closeCard}>
+					<TopicCard card={card} pick={state.pick} full />
+					<button type="button" className="btn btn--secondary sheet__close">
+						Close
+					</button>
+				</Sheet>
+			)}
+		</main>
+	);
+}

@@ -1,0 +1,130 @@
+/* Loaded beside every game. No web fonts here: Mafia's offline cache would download them all. */
+:root {
+  --hub-bar: calc(48px + env(safe-area-inset-top, 0px));
+}
+/* Step aside for a live round. Games size those screens to the whole phone, and a stray tap here
+   would leave the table. Class names come from each game, so a renamed screen needs an edit here. */
+:root:is(
+    :has(.paircast .room):not(:has(.paircast .game-over)),
+    :has(.mafia-shell :is(.deal, .play)):not(:has(.mafia-shell .play-win)),
+    :has(.night-shift .ns-table.stack),
+    :has(.manic-minute :is(.app.play, .app.award, .timer))
+  ) {
+  --hub-bar: 0px;
+}
+:root:is(
+    :has(.paircast .room):not(:has(.paircast .game-over)),
+    :has(.mafia-shell :is(.deal, .play)):not(:has(.mafia-shell .play-win)),
+    :has(.night-shift .ns-table.stack),
+    :has(.manic-minute :is(.app.play, .app.award, .timer))
+  )
+  :is(.game-bar, .game-after) {
+  display: none;
+}
+.game-bar,
+.game-after {
+  --bar: #fff;
+  --bar-ink: #111;
+  --chip-r: 8px;
+  --chip-bg: var(--bar-ink);
+  --chip-ink: var(--bar);
+  --chip-line: transparent;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--bar);
+  color: var(--bar-ink);
+  font: 700 0.95rem/1.2 system-ui, sans-serif;
+}
+.game-bar {
+  height: var(--hub-bar);
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0
+    max(8px, env(safe-area-inset-left));
+}
+.game-after {
+  flex-wrap: wrap;
+  padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+.game-after p {
+  margin: 0;
+  flex: 1 1 14rem;
+  line-height: 1.4;
+}
+.game-alert {
+  margin: 0;
+  padding-block: 12px;
+  background: #a8141f;
+  color: #fff;
+  line-height: 1.4;
+}
+.game-bar a,
+.game-after a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-bar a:focus-visible,
+.game-after a:focus-visible {
+  outline: 3px solid var(--bar-ink);
+  outline-offset: -3px;
+}
+.game-bar svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The tap area stays 44px tall while the visible button is a little shorter. */
+.game-bar .game-bar-result,
+.game-after .game-bar-result {
+  padding: 0 14px;
+  border: solid transparent;
+  border-width: 4px 0;
+  border-radius: calc(var(--chip-r) + 4px);
+  background: var(--chip-bg) padding-box;
+  color: var(--chip-ink);
+  box-shadow: inset 0 0 0 2px var(--chip-line);
+}
+
+/* Each bar takes its game's own background. */
+[data-game="manic-minute"]:is(.game-bar, .game-after) { --bar: #ffe600; --bar-ink: #111; }
+[data-game="mafia"]:is(.game-bar, .game-after) { --bar: #101426; --bar-ink: #efc581; }
+[data-game="night-shift"]:is(.game-bar, .game-after) { --bar: #f6eedb; --bar-ink: #0f1a38; }
+[data-game="paircast"]:is(.game-bar, .game-after) { --bar: #e9ebef; --bar-ink: #000; }
+
+[data-design="1"] :is(.game-bar, .game-after) { --chip-r: 4px; }
+[data-design="2"] :is(.game-bar, .game-after) { --chip-r: 99px; }
+[data-design="3"] .game-bar-result { border-radius: 22px 22px 8px 22px !important; }
+[data-design="4"] .game-bar-result { transform: rotate(-1.5deg); }
+[data-design="5"] .game-bar-result { transform: rotate(2deg); border-radius: 99px !important; }
+[data-design="6"] :is(.game-bar, .game-after) { --chip-r: -4px; font-weight: 900; }
+[data-design="7"] .game-bar-result {
+  background: none !important;
+  color: inherit !important;
+  text-decoration: underline 3px !important;
+  text-underline-offset: 5px;
+}
+[data-design="8"] :is(.game-bar, .game-after) { --chip-r: 99px; font-weight: 800; }
+[data-design="8"] .game-bar-result {
+  border-width: 4px 0 !important;
+  padding: 0 20px !important;
+}
+[data-design="9"] :is(.game-bar, .game-after) { --chip-r: -4px; --chip-bg: transparent; --chip-ink: inherit; --chip-line: currentColor; font-weight: 900; }
+[data-design="10"] .game-bar-result::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+}

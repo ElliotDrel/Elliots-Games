@@ -1,0 +1,421 @@
+/* Keeps focused controls from scrolling in underneath the sticky footer. */
+html:has(.mafia-shell .setup) {
+	scroll-padding-bottom: calc(160px + env(safe-area-inset-bottom));
+}
+
+.mafia-shell {
+	/* Lets the sticky footer rest on the bottom edge when the content is short. */
+	main:has(> .setup) {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.setup {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	.setup section {
+		margin-top: 16px;
+	}
+
+	.setup h2 {
+		margin-top: 0;
+	}
+
+	.setup button,
+	.setup select,
+	.setup summary {
+		font: inherit;
+		touch-action: manipulation;
+	}
+
+	.setup :focus-visible {
+		outline: 2px solid var(--gold);
+		outline-offset: 2px;
+	}
+
+	.setup button:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.setup .hint {
+		margin: 8px 0;
+		color: var(--muted);
+		line-height: 1.4;
+	}
+
+	.setup .gear,
+	.setup .info {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		cursor: pointer;
+	}
+
+	.setup .gear {
+		color: var(--gold);
+	}
+
+	.setup .info {
+		font-size: 1.15rem;
+	}
+
+	/* The one loud element: the head count, billed like a poster title. */
+	.setup .marquee {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 12px;
+		border-bottom: 3px solid var(--red);
+	}
+
+	.setup .marquee h1 {
+		margin: 0;
+		font-family: var(--display);
+		font-size: 1.5rem;
+	}
+
+	.setup .marquee h1 span {
+		display: block;
+		color: var(--ink);
+		font-size: 5.5rem;
+		line-height: 0.9;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.setup .marquee h1 :is(button, input) {
+		display: block;
+		box-sizing: border-box;
+		width: 2.4ch;
+		height: 0.9em;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-variant-numeric: inherit;
+		text-align: left;
+		cursor: text;
+	}
+
+	.setup .stepper {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.setup .stepper button {
+		width: 44px;
+		height: 44px;
+		border: 1px solid var(--muted);
+		border-radius: 50%;
+		background: none;
+		color: var(--ink);
+		font-size: 1.4rem;
+		cursor: pointer;
+	}
+
+	.setup .stepper output {
+		min-width: 2.2ch;
+		text-align: center;
+		font-family: var(--display);
+		font-size: 1.4rem;
+	}
+
+	.setup .mode {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.setup .mode legend {
+		margin-bottom: 8px;
+		padding: 0;
+		font-weight: 700;
+	}
+
+	.setup .mode button {
+		min-height: 48px;
+		border: 1px solid var(--muted);
+		background: none;
+		color: var(--ink);
+		cursor: pointer;
+	}
+
+	.setup .rule {
+		display: block;
+		min-height: 48px;
+	}
+
+	.setup span.rule {
+		padding: 14px 0;
+		color: var(--muted);
+	}
+
+	.setup .rule button,
+	.setup label.rule {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		width: 100%;
+		min-height: 48px;
+		padding: 6px 0;
+		border: 0;
+		background: none;
+		color: var(--ink);
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.setup .mode button:first-of-type {
+		border-radius: 10px 0 0 10px;
+	}
+
+	.setup .mode button:last-of-type {
+		border-radius: 0 10px 10px 0;
+	}
+
+	.setup .mode button[aria-pressed="true"] {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--bg);
+		font-weight: 700;
+	}
+
+	.setup .with-info {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.setup .with-info > :first-child {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.setup .tip {
+		display: flex;
+		flex: none;
+	}
+
+	/* The padding bridges the gap, so the pointer can travel onto the tooltip. */
+	.setup .bubble {
+		position: fixed;
+		z-index: 2;
+		padding-block: 4px;
+	}
+
+	.setup [role="tooltip"] {
+		display: block;
+		padding: 10px 12px;
+		border: 1px solid var(--gold);
+		border-radius: 8px;
+		background: var(--panel);
+		color: var(--ink);
+		font-family: "DM Sans", "DM Sans Variable", system-ui, sans-serif;
+		font-size: 0.9rem;
+		font-weight: 400;
+		line-height: 1.4;
+		text-align: left;
+	}
+
+	.setup .tip [role="tooltip"] > span {
+		display: block;
+	}
+
+	.setup .cast {
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.setup .cast li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 52px;
+	}
+
+	.setup .cast img {
+		border-radius: 6px;
+		object-fit: cover;
+	}
+
+	.setup .name {
+		flex: 1;
+		font-family: var(--display);
+		font-size: 1.25rem;
+	}
+
+	.setup .count {
+		min-width: 2ch;
+		text-align: right;
+		color: var(--gold);
+		font-family: var(--display);
+		font-size: 1.6rem;
+	}
+
+	.setup summary {
+		min-height: 48px;
+		padding-top: 14px;
+		color: var(--gold);
+		cursor: pointer;
+	}
+
+	.setup .rule i {
+		flex: none;
+		width: 44px;
+		height: 26px;
+		border: 3px solid transparent;
+		border-radius: 13px;
+		background: var(--panel) radial-gradient(circle at 10px 10px, var(--ink) 9px, transparent 10px) no-repeat;
+		box-shadow: 0 0 0 1px var(--muted);
+	}
+
+	.setup .rule [aria-checked="true"] i {
+		background: var(--red) radial-gradient(circle at 28px 10px, var(--ink) 9px, transparent 10px) no-repeat;
+	}
+
+	.setup .rule.off button {
+		color: var(--muted);
+	}
+
+	.setup .rule.off i {
+		opacity: 0.35;
+	}
+
+	.setup .marquee .stepper {
+		gap: 12px;
+	}
+
+	.setup .marquee .stepper button {
+		width: 56px;
+		height: 56px;
+		font-size: 1.8rem;
+	}
+
+	.setup .marquee output {
+		display: none;
+	}
+
+	.setup select {
+		min-height: 44px;
+		padding: 0 12px;
+		border: 1px solid var(--muted);
+		border-radius: 8px;
+		background: var(--panel);
+		color: var(--ink);
+	}
+
+	.setup section:last-of-type {
+		margin-bottom: 12px;
+	}
+
+	.setup footer {
+		position: sticky;
+		bottom: 0;
+		/* Cancels main's padding so the footer is flush with the edges. */
+		margin: auto -20px calc(-1 * max(20px, env(safe-area-inset-bottom)));
+		padding: 4px 20px calc(12px + env(safe-area-inset-bottom));
+		border-top: 1px solid var(--panel);
+		background: var(--bg);
+	}
+
+	.setup footer .primary {
+		width: 100%;
+		margin-top: 0;
+	}
+
+	.setup footer p {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 44px;
+		margin: 0 0 4px;
+		line-height: 1.35;
+	}
+
+	.setup .problem {
+		color: var(--red);
+		font-weight: 700;
+	}
+
+	.setup .sheet {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 480px;
+		margin: auto auto 0;
+		padding: 0;
+		border: 0;
+		border-top: 3px solid var(--red);
+		background: var(--panel);
+		color: var(--ink);
+	}
+
+	.setup .sheet::backdrop {
+		background: rgb(5 7 16 / 0.75);
+	}
+
+	.setup .sheet > div {
+		padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+		line-height: 1.45;
+	}
+
+	.setup .sheet .secondary {
+		width: 100%;
+	}
+
+	/* Phones: tighten the role rows so names and steppers share a line. */
+	@media (max-width: 419px) {
+		.setup .cast li {
+			flex-wrap: wrap;
+			gap: 4px;
+		}
+
+		.setup .cast img {
+			width: 36px;
+			height: 36px;
+		}
+
+		.setup .cast .info {
+			width: 36px;
+		}
+
+		.setup .cast .stepper {
+			margin-left: auto;
+		}
+	}
+
+	@media (max-width: 374px) {
+		.setup .cast img {
+			width: 32px;
+			height: 32px;
+		}
+
+		.setup .cast .info {
+			width: 32px;
+		}
+
+		.setup .cast .name {
+			font-size: 1.1rem;
+		}
+
+		.setup .cast .stepper button {
+			width: 40px;
+			height: 40px;
+		}
+	}
+}

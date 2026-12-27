@@ -1,0 +1,279 @@
+.night-shift {
+	.ns-table {
+		padding-bottom: 32px;
+		/* Nothing here needs copying, and long presses must not select text. */
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+
+		& h1,
+		& h2,
+		& h3,
+		& p {
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+
+		& button {
+			min-height: 48px;
+			touch-action: manipulation;
+		}
+
+		& button:active {
+			filter: brightness(0.9);
+		}
+
+		& button:disabled {
+			opacity: 0.4;
+			cursor: default;
+		}
+
+		& button:focus-visible {
+			outline: 3px solid var(--gold);
+			outline-offset: 2px;
+		}
+	}
+
+	/* Five deco doorways: the one bold element. */
+	.ns-floor {
+		border-bottom: 3px double var(--gold);
+		padding-bottom: 8px;
+
+		& ol {
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			gap: 8px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		& li {
+			display: grid;
+			place-items: center;
+			height: 64px;
+			border: 2px solid var(--line);
+			border-bottom: 0;
+			border-radius: 999px 999px 0 0;
+			box-shadow:
+				inset 0 0 0 4px var(--paper),
+				inset 0 0 0 5px var(--line);
+			font: 1.4rem var(--display);
+		}
+
+		& li[data-state="current"] {
+			border-color: var(--gold);
+			background: color-mix(in srgb, var(--gold) 24%, var(--paper));
+		}
+
+		& li[data-state="guarded"] {
+			border-color: var(--teal);
+			background: var(--teal);
+			color: var(--paper);
+		}
+
+		& li[data-state="robbed"] {
+			border-color: var(--red);
+			background: var(--red);
+			color: var(--paper);
+		}
+
+		& p {
+			display: flex;
+			justify-content: space-between;
+			padding-top: 6px;
+			font-size: 0.9rem;
+		}
+	}
+
+	.ns-cover,
+	.ns-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+		min-height: 300px;
+		padding: 24px;
+		text-align: center;
+	}
+
+	.ns-cover {
+		background: var(--ink);
+		color: var(--paper);
+		border: 4px double var(--gold);
+
+		& .muted {
+			color: inherit;
+			opacity: 0.8;
+		}
+	}
+
+	.ns-card {
+		height: 340px;
+		overflow: auto;
+		justify-content: safe center;
+		border: 4px double var(--gold);
+
+		& svg {
+			flex: none;
+			width: 96px;
+			height: 96px;
+		}
+	}
+
+	.ns-table .ns-hold {
+		min-height: 72px;
+		touch-action: none;
+	}
+
+	.ns-seats,
+	.ns-choices,
+	.ns-crews {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+
+	.ns-table .ns-seats button,
+	.ns-table .ns-choices button {
+		background: transparent;
+		color: var(--ink);
+		border: 1px solid var(--line);
+		border-radius: 4px;
+		overflow-wrap: anywhere;
+
+		&[aria-pressed="true"] {
+			background: var(--ink);
+			color: var(--paper);
+			border-color: var(--ink);
+			box-shadow: inset 0 0 0 3px var(--gold);
+		}
+	}
+
+	.ns-table .ns-choices button {
+		min-height: 140px;
+		font: 1.6rem var(--display);
+	}
+
+	.ns-crews ul {
+		margin: 8px 0 0;
+		padding: 0;
+		list-style: none;
+		overflow-wrap: anywhere;
+	}
+
+	.ns-count {
+		font: 6rem / 1 var(--display);
+		text-align: center;
+	}
+
+	.ns-clock {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+
+		& span {
+			display: flex;
+			flex-direction: column;
+		}
+
+		& strong {
+			font: 1.5rem var(--display);
+			font-variant-numeric: tabular-nums;
+		}
+	}
+
+	.ns-result {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 32px 20px;
+		text-align: center;
+		background: var(--teal);
+		color: var(--paper);
+
+		&[data-lost="true"] {
+			background: var(--red);
+		}
+
+		& .muted {
+			color: inherit;
+			opacity: 0.85;
+		}
+	}
+
+	.ns-reveal {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+
+		& svg {
+			flex: none;
+			width: 64px;
+			height: 64px;
+		}
+	}
+
+	.ns-steps {
+		margin: 0;
+		padding-left: 20px;
+		line-height: 1.7;
+	}
+
+	.ns-tip {
+		border-left: 4px solid var(--gold);
+		padding-left: 12px;
+	}
+
+	.ns-timeline {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-wrap: anywhere;
+
+		& li {
+			border-left: 4px solid var(--teal);
+			padding-left: 12px;
+		}
+
+		& li[data-lost="true"] {
+			border-color: var(--red);
+		}
+
+		& h3,
+		& p {
+			margin: 0 0 6px;
+		}
+	}
+
+	/* Landscape phones: the role and the button under the thumb must fit below the header together. */
+	@media (max-height: 500px) {
+		.ns-table .ns-cover,
+		.ns-table .ns-card {
+			min-height: 0;
+			gap: 4px;
+			padding: 8px 12px;
+		}
+
+		.ns-table .ns-card {
+			height: 168px;
+
+			& svg {
+				display: none;
+			}
+		}
+
+		.ns-table .ns-hold {
+			min-height: 56px;
+		}
+	}
+}
