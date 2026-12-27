@@ -3,9 +3,15 @@
 create schema games_hub;
 revoke all on schema games_hub from public, anon, authenticated;
 
+-- Match String.trim() even when the database locale treats Unicode spaces differently.
+create function games_hub.trim_name(value text) returns text
+language sql immutable strict set search_path = '' as $$
+  select btrim(value, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF')
+$$;
+
 create table games_hub.groups (
   id uuid primary key,
-  name text not null check (char_length(btrim(name)) between 1 and 100)
+  name text not null check (char_length(games_hub.trim_name(name)) between 1 and 100)
 );
 
 create table games_hub.members (
@@ -19,7 +25,7 @@ create index members_by_user on games_hub.members(user_id);
 create table games_hub.players (
   group_id uuid references games_hub.groups on delete cascade,
   id uuid,
-  name text not null check (char_length(btrim(name)) between 1 and 100),
+  name text not null check (char_length(games_hub.trim_name(name)) between 1 and 100),
   user_id uuid references auth.users on delete set null,
   primary key (group_id, id),
   unique (group_id, user_id)
@@ -97,7 +103,7 @@ begin
     and not exists (select from games_hub.players where group_id = p_group and id = p_player)
   then raise invalid_parameter_value using message = 'Roster is full'; end if;
   insert into games_hub.players(group_id, id, name)
-  values (p_group, p_player, btrim(p_name)) on conflict (group_id, id) do nothing;
+  values (p_group, p_player, games_hub.trim_name(p_name)) on conflict (group_id, id) do nothing;
   return p_player;
 end $$;
 
@@ -109,7 +115,7 @@ declare
 begin
   if jsonb_array_length(p_players) > 128
   then raise invalid_parameter_value using message = 'Roster is full'; end if;
-  insert into games_hub.groups(id, name) values (p_group, btrim(p_name))
+  insert into games_hub.groups(id, name) values (p_group, games_hub.trim_name(p_name))
   on conflict do nothing;
   if not found then
     if exists (select from games_hub.members where group_id = p_group and user_id = me)
@@ -130,9 +136,9 @@ declare
   token text := gen_random_uuid()::text;
 begin
   perform games_hub.require_member(p_group);
-  delete from games_hub.invites where group_id = p_group and expires_at <= now();
+  delete from games_hub.invites where group_id = p_group and expires_at <= clock_timestamp();
   insert into games_hub.invites values
-    (sha256(convert_to(token, 'UTF8')), p_group, now() + interval '7 days');
+    (sha256(convert_to(token, 'UTF8')), p_group, clock_timestamp() + interval '7 days');
   return token;
 end $$;
 
@@ -147,7 +153,7 @@ begin
   join games_hub.invites i on i.group_id = g.id
   where i.token_hash = token_digest for update of g;
   if target is null or not exists (
-    select from games_hub.invites where token_hash = token_digest and expires_at > now()
+    select from games_hub.invites where token_hash = token_digest and expires_at > clock_timestamp()
   ) then
     raise invalid_parameter_value using message = 'Invalid or expired invitation';
   end if;

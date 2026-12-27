@@ -74,11 +74,34 @@ export function newGroup(name: string, names: string[]): Group {
 }
 const text = (s: unknown) => typeof s === "string";
 const optionalText = (s: unknown) => s === undefined || text(s);
+export const isUuid = (id: unknown): id is string =>
+  typeof id === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+
+// Construct the durable replay explicitly. A game may carry additional data
+// on its live objects, such as a seat credential or a private room link.
+export function replayData(m: Match): Match {
+  return {
+    id: m.id.toLowerCase(),
+    matchId: m.matchId,
+    game: m.game,
+    startedAt: m.startedAt,
+    endedAt: m.endedAt,
+    players: m.players.map(({ playerId, name, team, role, score, won }) => ({
+      playerId,
+      name,
+      team,
+      role,
+      score,
+      won,
+    })),
+    events: m.events.map(({ at, label, detail }) => ({ at, label, detail })),
+  };
+}
 export function validMatch(m: Match) {
+  const roster = new Set<string>();
   return Boolean(
     m &&
-      text(m.id) &&
-      /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(m.id) &&
+      isUuid(m.id) &&
       text(m.game) &&
       Object.hasOwn(gameNames, m.game) &&
       optionalText(m.matchId) &&
@@ -88,9 +111,13 @@ export function validMatch(m: Match) {
       m.startedAt >= 0 &&
       m.endedAt < 8.64e15 &&
       Array.isArray(m.players) &&
-      m.players.every(
-        (p) =>
-          p &&
+      m.players.every((p) => {
+        if (!p) return false;
+        if (p.playerId !== undefined) {
+          if (!p.playerId || roster.has(p.playerId)) return false;
+          roster.add(p.playerId);
+        }
+        return (
           text(p.name) &&
           p.name.trim().length > 0 &&
           Array.from(p.name.trim()).length <= 100 &&
@@ -98,8 +125,9 @@ export function validMatch(m: Match) {
           optionalText(p.team) &&
           optionalText(p.role) &&
           (p.score === undefined || Number.isFinite(p.score)) &&
-          (p.won === undefined || typeof p.won === "boolean"),
-      ) &&
+          (p.won === undefined || typeof p.won === "boolean")
+        );
+      }) &&
       Array.isArray(m.events) &&
       m.events.every(
         (e) =>
@@ -162,7 +190,9 @@ export function results(sessions: Result[], groups: Group[] = []): Result[] {
             data.matchId,
             data.startedAt,
             data.endedAt,
-            data.players.map((p) => [p.name, p.team, p.role, p.score, p.won]),
+            data.players
+              .map((p) => JSON.stringify([p.name, p.team, p.role, p.score, p.won]))
+              .sort(),
             data.events.map((e) => [e.at, e.label, e.detail]),
           ])
         : result.id;
