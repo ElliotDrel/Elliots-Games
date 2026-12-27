@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+	<rect width="512" height="512" fill="#0f1a38"/>
+	<!-- sunburst -->
+	<g stroke="#c9a24a" stroke-width="7" opacity=".3">
+		<path d="M256 256V0M256 256 384 34M256 256 478 128M256 256H512M256 256 478 384M256 256 384 478M256 256V512M256 256 128 478M256 256 34 384M256 256H0M256 256 34 128M256 256 128 34"/>
+	</g>
+	<circle cx="256" cy="256" r="196" fill="#1f6f73" stroke="#c9a24a" stroke-width="10"/>
+	<circle cx="256" cy="256" r="178" fill="none" stroke="#f4ead2" stroke-width="3"/>
+	<!-- domino mask -->
+	<path d="M76 172Q128 134 196 148Q232 156 256 174Q280 156 316 148Q384 134 436 172Q428 252 370 276Q310 294 278 240Q256 216 234 240Q202 294 142 276Q84 252 76 172Z" fill="#070c1c" stroke="#c9a24a" stroke-width="9" stroke-linejoin="round"/>
+	<path d="M126 208Q166 166 214 208Q168 244 126 208ZM298 208Q346 166 386 208Q344 244 298 208Z" fill="#f4ead2"/>
+	<!-- ruby -->
+	<path d="M256 424 188 334 220 294H292L324 334Z" fill="#d4432a" stroke="#f4ead2" stroke-width="7" stroke-linejoin="round"/>
+	<path d="M188 334H324M220 294 236 334 256 424 276 334 292 294M236 334 256 294 276 334" fill="none" stroke="#ffb29c" stroke-width="4" stroke-linejoin="round"/>
+	<path d="M356 300Q356 328 384 328Q356 328 356 356Q356 328 328 328Q356 328 356 300Z" fill="#f4ead2"/>
+</svg>
