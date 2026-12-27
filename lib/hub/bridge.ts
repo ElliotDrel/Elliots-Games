@@ -1,6 +1,11 @@
 "use client";
 
-import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient,
+  isAuthRetryableFetchError,
+  type Session,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import {
   checkedName,
   enqueue,
@@ -72,16 +77,16 @@ function present(user: string | null, shelf: Shelf) {
 let channel: BroadcastChannel | undefined;
 let startup: Promise<void> | undefined;
 let changing = Promise.resolve();
-function identity(session: Session | null) {
+function identity(session: Session | null, offlineUser?: string) {
   auth = session;
-  const id = session?.user.id ?? null;
+  const id = session?.user.id ?? offlineUser ?? null;
   if (state.ready && state.userId === id) return;
   update({ ...initial, userId: id, email: session?.user.email ?? null });
   changing = changing
     .catch(() => {})
     .then(async () => {
       if (id !== state.userId) return;
-      present(id, await transact(id, undefined, !!id));
+      present(id, await transact(id, undefined, !!session));
       channel?.postMessage("identity");
     });
   changing.catch(report);
@@ -107,10 +112,25 @@ export function startHub() {
     }
     if (configured) {
       const sdk = account();
-      const { data, error } = await sdk.auth.getSession();
-      identity(data.session);
-      if (error) report(error);
+      // An expired token while offline still belongs to this device's last
+      // account. Use its cached ID only to select local storage, never for RPCs.
+      const restore = async () => {
+        const { data, error } = await sdk.auth.getSession();
+        if (error && isAuthRetryableFetchError(error)) {
+          const cached = JSON.parse(localStorage.getItem("games:auth") ?? "null");
+          identity(null, cached?.user?.id);
+          report(error);
+        } else {
+          identity(data.session);
+          if (error) report(error);
+        }
+      };
+      await restore();
+      window.addEventListener("online", () => {
+        if (!auth && state.userId) void restore().then(refresh).catch(report);
+      });
       sdk.auth.onAuthStateChange((event, session) => {
+        if (event === "INITIAL_SESSION" && !session && state.userId) return;
         identity(session);
         if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") setTimeout(refresh, 0);
       });
@@ -239,10 +259,12 @@ export async function recordMatch(match: Match) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
     let saved = false;
+    let missingGroup = false;
     const target = new URLSearchParams(location.search).get("group");
     await local((s) => {
       if (s.sessions.some((r) => r.id === match.id)) return;
       const groupId = s.groups.find((g) => g.id === target)?.id ?? null;
+      missingGroup = !!target && !groupId;
       enqueue(s, {
         kind: "save",
         result: { id: match.id, ownerId: state.userId, groupId, data: match },
@@ -250,6 +272,8 @@ export async function recordMatch(match: Match) {
       saved = true;
     });
     if (saved) update({ lastSaved: match.id });
+    if (missingGroup)
+      update({ issue: "Group unavailable. The game was saved to personal history." });
   } catch (error) {
     report(error);
     throw error;
