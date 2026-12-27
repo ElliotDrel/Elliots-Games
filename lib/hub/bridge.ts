@@ -289,11 +289,22 @@ export function activeGroup() {
   return id ? state.groups.find((g) => g.id === id) : undefined;
 }
 export async function selectedPlayers() {
-  // A solo launch can start even if the account is waiting for a connection.
-  if (!new URLSearchParams(location.search).get("group")) return [];
-  await startHub();
-  await changing;
-  return activeGroup()?.players.map(({ id, name }) => ({ id, name })) ?? [];
+  const groupId = new URLSearchParams(location.search).get("group");
+  if (!groupId) return [];
+  // A slow session refresh must not hold up a local deal. Only read the shelf
+  // this document opened with, and discard it if another tab switched users.
+  let group: Group | undefined;
+  if (configured && gameAccount && !state.ready) {
+    const cached = await transact(gameAccount);
+    if (!checkGameAccount()) return [];
+    group = cached.groups.find((g) => g.id === groupId);
+  }
+  if (!group) {
+    await startHub();
+    await changing;
+    group = activeGroup();
+  }
+  return group?.players.map(({ id, name }) => ({ id, name })) ?? [];
 }
 export async function recordMatch(match: Match) {
   try {

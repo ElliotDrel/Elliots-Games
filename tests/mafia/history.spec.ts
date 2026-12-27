@@ -75,9 +75,18 @@ test("Mafia waits for hydration before accepting Play", async ({ page }) => {
 	await expect(button(page, "5 players, type a number")).toBeVisible();
 });
 
-for (const edit of ["none", "count", "narrator"]) {
+for (const edit of ["none", "count", "narrator", "replace deal"]) {
 	test(`Mafia waits for names and respects setup edits while loading the roster (edit: ${edit})`, async ({ page }) => {
 		const link = await createGroup(page);
+		const href = await link.evaluate((a: HTMLAnchorElement) => a.href);
+		if (edit === "replace deal") {
+			await link.click();
+			await button(page, "Play").click();
+			await expect(button(page, "5 players, type a number")).toBeVisible();
+			await button(page, "More players").click();
+			await button(page, "Deal Cards").click();
+			await expect(button(page, "New game")).toBeVisible();
+		}
 		// Delay the library opening, not Mafia's own synchronous saved setup.
 		await page.addInitScript(() => {
 			const open = indexedDB.open.bind(indexedDB);
@@ -97,10 +106,16 @@ for (const edit of ["none", "count", "narrator"]) {
 				return request;
 			};
 		});
-		await link.click();
+		await page.goto(href);
 		await expect(page.locator("html")).toHaveAttribute("data-waiting-for-roster", "true");
-		await button(page, "Play").click();
-		await expect(button(page, "10 players, type a number")).toBeVisible();
+		if (edit === "replace deal") {
+			await button(page, "New game").click();
+			await button(page, "New game").click();
+			await expect(button(page, "6 players, type a number")).toBeVisible();
+		} else {
+			await button(page, "Play").click();
+			await expect(button(page, "10 players, type a number")).toBeVisible();
+		}
 		if (edit === "count") await button(page, "More players").click();
 		if (edit === "narrator") await button(page, "Human").click();
 		await expect(button(page, "Deal Cards")).toBeDisabled();

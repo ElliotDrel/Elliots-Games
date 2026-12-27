@@ -65,7 +65,7 @@ export default function Page() {
 					if (cancelled) return;
 					const names = players.slice(0, maxPlayers).map((p) => p.name);
 					setRoster(names);
-					if (names.length && !current.session && !countEdited.current)
+					if (names.length && !countEdited.current)
 						save((latest) =>
 							latest && !latest.session ? { ...latest, setup: update(latest.setup, { players: names.length }) } : latest,
 						);

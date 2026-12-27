@@ -202,3 +202,41 @@ test("an account change in another tab closes an active game before it can save 
   await expect(game.getByText("First player", { exact: true })).toHaveCount(0);
   await game.close();
 });
+
+test("a saved group can deal while a signed-in phone waits for a token refresh", async ({
+  page,
+}) => {
+  const signIn = await fakeAccount(page, "offline@example.test");
+  await page.goto("/settings");
+  await signIn();
+  await page.waitForURL("**/groups");
+  await page.getByLabel("Group name").fill("Friday Night");
+  await page.getByLabel("Who’s in it?").fill("Alex, Bea, Cal, Dee, Eve");
+  await button(page, "Create group").click();
+  const link = page.getByRole("link", { name: "Mafia", exact: true });
+  await expect(link).toBeVisible();
+  const href = await link.evaluate((anchor: HTMLAnchorElement) => anchor.href);
+  await page.goto("/settings");
+  await expect(page.getByText("1 group and 0 finished games, all synced.")).toBeVisible();
+  const session = await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("games:auth")!);
+    localStorage.setItem("games:auth", JSON.stringify({ ...data, expires_at: 1 }));
+    return data;
+  });
+  const gate = Promise.withResolvers<void>();
+  const refreshing = page.waitForRequest("**/auth/v1/token?grant_type=refresh_token");
+  await page.route("**/auth/v1/token?grant_type=refresh_token", async (route) => {
+    await gate.promise;
+    await route.fulfill({ json: session });
+  });
+  try {
+    await page.goto(href);
+    await refreshing;
+    await button(page, "Play").click();
+    await expect(button(page, "5 players, type a number")).toBeVisible();
+    await button(page, "Deal Cards").click();
+    await expect(page.getByRole("heading", { name: "Alex - Player 1 of 5" })).toBeVisible();
+  } finally {
+    gate.resolve();
+  }
+});
