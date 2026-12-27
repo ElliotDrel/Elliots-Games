@@ -1,5 +1,6 @@
 "use client";
 
+import { GameHelp } from "@/components/game-help/GameHelp";
 import Groups from "@/games/night-shift/Groups";
 import { Rules, Settings } from "@/games/night-shift/Options";
 import Play from "@/games/night-shift/Play";
@@ -56,9 +57,12 @@ export default function Page() {
 
 	if (!save)
 		return (
-			<main className="content">
-				<p role="status">Loading…</p>
-			</main>
+			<>
+				<main className="content" style={{ minHeight: "calc(100dvh - var(--hub-bar, 0px))" }}>
+					<p role="status">Loading…</p>
+				</main>
+				<GameHelp game="night-shift" />
+			</>
 		);
 
 	const Active = screen === "home" ? null : PAGES[screen];
@@ -75,6 +79,7 @@ export default function Page() {
 			<Shell {...props} screen={screen} back={back} offline={offline}>
 				{Active && <Active {...props} />}
 			</Shell>
+			{screen === "home" && <GameHelp game="night-shift" />}
 		</div>
 	);
 }

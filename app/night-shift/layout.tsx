@@ -5,6 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
 	title: "Night Shift",
 	description: "A museum heist for 5 to 10 players and one phone",
+	alternates: { canonical: "https://games.elliotdrel.com/night-shift" },
 	manifest: "/night-shift/manifest.webmanifest",
 	icons: { icon: "/night-shift/icon.svg", apple: "/night-shift/apple-touch-icon.png" },
 	appleWebApp: { capable: true, title: "Night Shift", statusBarStyle: "default" },

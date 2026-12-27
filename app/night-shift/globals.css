@@ -15,8 +15,9 @@
 		box-sizing: border-box;
 	}
 
+	/* --hub-bar is the site bar above every game. It is 0px while the bar is hidden. */
 	& {
-		min-height: 100dvh;
+		min-height: calc(100dvh - var(--hub-bar, 0px));
 		margin: 0;
 		background: var(--paper);
 		color: var(--ink);
@@ -152,7 +153,7 @@
 
 	/* interior screens */
 	.interior {
-		min-height: 100dvh;
+		min-height: calc(100dvh - var(--hub-bar, 0px));
 	}
 
 	.topbar {
@@ -212,10 +213,10 @@
 	/* home poster */
 	.home {
 		display: flex;
-		height: 100dvh;
-		min-height: 560px;
+		height: calc(100dvh - var(--hub-bar, 0px));
+		min-height: 512px;
 		background: var(--paper);
-		padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+		padding: 8px 8px max(8px, env(safe-area-inset-bottom));
 	}
 
 	.poster {

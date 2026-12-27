@@ -83,6 +83,7 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 	const ss = String(seconds % 60).padStart(2, "0");
 
 	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: onClick only unlocks audio on a real gesture. Keyboard activation of any button inside also fires a bubbling click, so no key handler is needed.
 		<main
 			className="timer"
 			data-status={status}

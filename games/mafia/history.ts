@@ -4,6 +4,11 @@ import { nightScript } from "./script";
 type Entry = { at: number; label: string; detail?: string };
 export type History = { id: string; startedAt: number; names: string[]; events: Entry[] };
 
+// Keep wall-clock changes out of the replay without extending the deal's expiry.
+export function eventTime(history: History | undefined, now: number) {
+	return Math.max(now, history?.startedAt ?? 0, history?.events.at(-1)?.at ?? 0);
+}
+
 export function begin(names: string[], config: Config, at: number): History {
 	return {
 		id: crypto.randomUUID(),
@@ -61,7 +66,13 @@ export function result(history: History, deck: Card[], progress: string, endedAt
 	const [phase, , , , extra] = progress.split(":");
 	if (phase !== "win") return;
 	const winner = extra.split(".")[0];
-	const { id, startedAt, events, names } = history;
+	const { id, startedAt, names } = history;
+	// Older deals may already contain out-of-order events when resumed.
+	let latest = startedAt;
+	const events = history.events.map((event) => {
+		latest = Math.max(latest, event.at);
+		return latest === event.at ? event : { ...event, at: latest };
+	});
 	const players = deck.map(({ role, name: card }, i) => {
 		const team = roles[role].team;
 		return {
@@ -71,5 +82,5 @@ export function result(history: History, deck: Card[], progress: string, endedAt
 			won: role === "Narrator" ? undefined : role === "Jester" ? winner === "Jester" : team === winner,
 		};
 	});
-	return { id, startedAt, endedAt, events, players, game: "mafia" as const };
+	return { id, startedAt, endedAt: Math.max(endedAt, latest), events, players, game: "mafia" as const };
 }

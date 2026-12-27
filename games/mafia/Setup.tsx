@@ -99,6 +99,7 @@ function Sheet({ info, close }: { info: Info; close: () => void }) {
 	const ref = useRef<HTMLDialogElement>(null);
 	useEffect(() => ref.current?.showModal(), []);
 	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: Native modal <dialog>. The backdrop click is a pointer shortcut only; Escape and the "Got it" button already close it from the keyboard.
 		<dialog
 			ref={ref}
 			className="sheet"
@@ -406,6 +407,7 @@ export default function Setup({
 									</button>
 								) : (
 									<input
+										// biome-ignore lint/a11y/noAutofocus: Mounts only after the user taps the player count to edit it; focus (and the phone keyboard) must follow that tap.
 										autoFocus
 										type="text"
 										inputMode="numeric"

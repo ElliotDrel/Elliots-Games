@@ -1,12 +1,14 @@
 "use client";
 
+import { keepGroup } from "@/lib/hub/scope";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { recordMatch, selectedPlayers } from "@/lib/hub/bridge";
+import { selectedPlayers } from "@/lib/hub/bridge";
 import { playEffect, unlockAudio } from "./audio";
 import { How, Learn } from "./Guide";
 import { type Config, deal, maxPlayers, update } from "./game";
-import { begin, result, transition } from "./history";
+import { begin, eventTime, result, transition } from "./history";
+import { retryVictories, saveVictory } from "./pending";
 import Play, { AudioControls } from "./Play";
 import type { Path } from "./paths";
 import { Deal, EndConfirm, Home, Panel } from "./Screens";
@@ -15,8 +17,8 @@ import { initial, lifetime, persist, read, type Save } from "./session";
 
 function navigate(path: Path, replace = false) {
 	if (path === location.pathname.slice(6)) return;
-	if (replace) window.history.replaceState({ from: history.state?.from }, "", `/mafia${path}`);
-	else window.history.pushState({ from: location.pathname.slice(6) }, "", `/mafia${path}`);
+	if (replace) window.history.replaceState({ from: history.state?.from }, "", keepGroup(`/mafia${path}`));
+	else window.history.pushState({ from: location.pathname.slice(6) }, "", keepGroup(`/mafia${path}`));
 }
 function backTo(path: Path) {
 	if (history.state?.from === path) history.back();
@@ -40,6 +42,7 @@ export default function Page() {
 			if (activePage(location.pathname.slice(6))) navigate("/home", true);
 			const current = read();
 			save(current);
+			retryVictories();
 			void selectedPlayers()
 				.then((players) => {
 					if (cancelled) return;
@@ -56,12 +59,19 @@ export default function Page() {
 			confirm(null);
 			unlockAudio();
 		};
+		const retry = () => {
+			if (document.visibilityState === "visible") retryVictories();
+		};
+		window.addEventListener("pageshow", retry);
+		document.addEventListener("visibilitychange", retry);
 		window.addEventListener("popstate", onBack);
 		if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator)
 			void navigator.serviceWorker.register("/mafia/sw.js").catch(() => {});
 		return () => {
 			cancelled = true;
 			cancelAnimationFrame(id);
+			window.removeEventListener("pageshow", retry);
+			document.removeEventListener("visibilitychange", retry);
 			window.removeEventListener("popstate", onBack);
 		};
 	}, []);
@@ -120,6 +130,7 @@ export default function Page() {
 		navigate(target, activePage(path));
 	}
 	function resume() {
+		retryVictories();
 		unlockAudio();
 		navigate(gamePath, path === "/game/sound");
 	}
@@ -198,7 +209,7 @@ export default function Page() {
 						const activity = Date.now();
 						const history = session.history;
 						const event = {
-							at: activity,
+							at: eventTime(history, activity),
 							label: "Card passed",
 							detail: `Player ${index + 1} - ${deck[index].name}`,
 						};
@@ -220,19 +231,14 @@ export default function Page() {
 				config={config}
 				progress={progress}
 				audio={audio}
-				advance={async (next) => {
+				advance={(next) => {
 					const activity = Date.now();
 					const prior = session.history ?? begin([], config, session.activity);
-					const history = { ...prior, events: [...prior.events, ...transition(config, progress, next, activity)] };
-					save({ audio, setup, session: { ...session, progress: next, activity, history } });
+					const events = transition(config, progress, next, eventTime(prior, activity));
+					const history = { ...prior, events: [...prior.events, ...events] };
 					const completed = result(history, deck, next, activity);
-					if (completed) {
-						try {
-							await recordMatch(completed);
-						} catch {
-							/* Keep victory and rematch available when the hub is unavailable. */
-						}
-					}
+					if (completed) saveVictory(completed);
+					save({ audio, setup, session: { ...session, progress: next, activity, history } });
 				}}
 				home={exit}
 				rematch={() => start(config, session.history?.names)}

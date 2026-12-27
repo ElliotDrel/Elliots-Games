@@ -1,7 +1,6 @@
 .night-shift {
 	.ns-crew p,
 	.ns-crew dd {
-		min-height: 100dvh;
 		margin: 0;
 	}
 

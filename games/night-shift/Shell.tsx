@@ -47,6 +47,7 @@ function Home({ save, update, go, offline }: Omit<Props, "screen" | "children" |
 						>
 							<p>End this game? Its progress will be lost.</p>
 							<div className="row">
+								{/* biome-ignore lint/a11y/noAutofocus: Focus guard for a destructive prompt. The safe "Keep game" action takes focus so a stray Enter or tap cannot end the game. */}
 								<button type="button" className="secondary" onClick={keepGame} autoFocus>
 									Keep game
 								</button>

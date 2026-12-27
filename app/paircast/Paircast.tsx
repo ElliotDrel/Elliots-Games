@@ -1,5 +1,7 @@
 "use client";
+import { keepGroup } from "@/lib/hub/scope";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { Action, View } from "@/games/paircast/lib/types";
 import {
@@ -35,7 +37,13 @@ function previewPick(
   };
 }
 
-export default function Page() {
+export default function Page({
+  help,
+  invited,
+}: {
+  help: ReactNode;
+  invited: boolean;
+}) {
   const [room, setRoom] = useState<View | null>(null);
   const [code, setCode] = useState("");
   const [lastRoom, setLastRoom] = useState("");
@@ -63,7 +71,7 @@ export default function Page() {
     setCode("");
     setError("");
     setLoading(false);
-    window.history.replaceState(null, "", "/paircast");
+    window.history.replaceState(null, "", keepGroup("/paircast"));
   }, []);
 
   const accept = useCallback((next: View) => {
@@ -123,7 +131,7 @@ export default function Page() {
     seat.current = token;
     if (!saveToken(result.room.code, token))
       setError("Keep this tab open. Your browser blocked saving this seat.");
-    window.history.replaceState(null, "", "/paircast?room=" + result.room.code);
+    window.history.replaceState(null, "", keepGroup("/paircast?room=" + result.room.code));
     accept(result.room);
     setConnected(true);
     return true;
@@ -316,6 +324,13 @@ export default function Page() {
         ) : (
           <Home code={code} enter={enter} busy={busy} lastRoom={lastRoom} />
         ))}
+      {/* An invitation may be restoring a seat, so wait before showing help. */}
+      {!shown && !(loading && invited) && (
+        <>
+          {loading && <div style={{ minHeight: "100dvh" }} />}
+          {help}
+        </>
+      )}
       <Status loading={loading} error={error} dismiss={() => setError("")} />
     </>
   );

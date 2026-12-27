@@ -304,16 +304,21 @@ function transition(state: State, action: Action): State {
 			return state;
 		case "roster": {
 			if (
-				state.screen !== "home" ||
-				group.players.length ||
+				(state.screen !== "home" && !(state.screen === "players" && state.back === "home")) ||
 				group.events?.length ||
-				group.games.length ||
 				group.id !== "default"
 			)
 				return state;
-			const players = action.players
-				.slice(0, 10)
-				.map(({ id, name }) => ({ id, name: name.trim().slice(0, 20), score: 0 }));
+			// The score sheet can open before the asynchronous roster arrives.
+			// Only extend an idle hub roster. Leave local or edited games alone.
+			const rosterIds = new Set(action.players.map((p) => p.id));
+			if (group.players.some((p) => p.score !== 0 || !rosterIds.has(p.id))) return state;
+			const known = new Set(group.players.map((p) => p.id));
+			const added = action.players.filter((p) => !known.has(p.id)).slice(0, 10 - group.players.length);
+			if (!added.length) return state;
+			const players = [...group.players, ...added.map(({ id, name }) => ({
+				id, name: name.trim().slice(0, 20), score: 0,
+			}))];
 			return isPlayers(players) ? updateGroup(state, { players }) : state;
 		}
 		case "hydrate": {

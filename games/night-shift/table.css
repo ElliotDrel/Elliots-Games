@@ -10,7 +10,6 @@
 		& h2,
 		& h3,
 		& p {
-			min-height: 100dvh;
 			margin: 0;
 			overflow-wrap: anywhere;
 		}

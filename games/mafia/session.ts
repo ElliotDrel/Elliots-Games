@@ -1,3 +1,4 @@
+import { storageKey } from "@/lib/hub/scope";
 import { type AudioSettings, defaultAudio } from "./audio";
 import { type Card, type Config, cards, defaults, setRole } from "./game";
 
@@ -5,7 +6,7 @@ import type { History } from "./history";
 
 type Session = { history?: History; config: Config; deck: Card[]; index: number; progress: string; activity: number };
 export type Save = { session: Session | null; audio: AudioSettings; setup: Config };
-const key = "mafia-v1";
+const key = storageKey("mafia-v1");
 export const lifetime = 24 * 60 * 60 * 1000;
 export const initial: Save = { session: null, audio: defaultAudio, setup: defaults };
 

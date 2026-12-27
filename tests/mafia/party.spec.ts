@@ -303,10 +303,18 @@ test("reveal stays private after blur, advance, reload and exit", async ({ page:
 
 test("help, strategy, sound and small screens", async ({ page: p }) => {
 	await p.setViewportSize({ width: 320, height: 568 });
+	const main = p.getByRole("main");
 	for (const item of ["How to play", "Learn", "Settings"]) {
 		await tap(p, item);
-		for (const row of await p.locator("summary").all()) await row.tap();
-		for (const channel of await p.getByRole("switch").all()) {
+		// Wait for the new screen before counting controls. Home has its own FAQ.
+		const name = item === "Settings" ? "Sound" : item;
+		await expect(main.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+		const rows = main.locator("summary");
+		const channels = main.getByRole("switch");
+		if (item === "Settings") await expect(channels).toHaveCount(3);
+		else await expect(rows.first()).toBeVisible();
+		for (const row of await rows.all()) await row.tap();
+		for (const channel of await channels.all()) {
 			await channel.tap();
 			await channel.tap();
 		}

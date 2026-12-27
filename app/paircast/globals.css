@@ -263,6 +263,10 @@
 }
 
 .paircast .stepper {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
   display: grid;
   grid-template-columns: 44px 2.25rem 44px;
   align-items: center;
@@ -419,6 +423,10 @@
 /* ---------- board ---------- */
 
 .paircast .board {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
   --gap: 6px;
   --word-max: 1.2rem;
   --tile-min: 44px;

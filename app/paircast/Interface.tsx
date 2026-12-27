@@ -172,6 +172,7 @@ function Modal({
   }, []);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: Native modal <dialog>. The backdrop click is a pointer shortcut only; Escape (onCancel) and the Close button already give keyboard users the same exit, and focus is trapped by showModal().
     <dialog
       ref={ref}
       className="modal"
@@ -215,7 +216,7 @@ function Stepper(props: {
 }) {
   const { label, value, min, max, off = false, why, set } = props;
   return (
-    <div className="stepper" role="group" aria-label={label}>
+    <fieldset className="stepper" aria-label={label}>
       <Btn
         aria-label={`${label}: decrease`}
         aria-describedby={why && value <= min ? why : undefined}
@@ -233,7 +234,7 @@ function Stepper(props: {
       >
         +
       </Btn>
-    </div>
+    </fieldset>
   );
 }
 
@@ -260,9 +261,8 @@ function Board(props: {
     staged = false,
   } = props;
   return (
-    <div
+    <fieldset
       className={`board ${staged ? "board-staged" : ""}`}
-      role="group"
       aria-label="Word board"
       style={{ "--rows": rows, "--cols": cols } as CSSProperties}
     >
@@ -306,7 +306,7 @@ function Board(props: {
         } as CSSProperties;
         return pick && !tile.claimed ? (
           <button
-            key={index}
+            key={tile.word}
             type="button"
             className={className}
             style={style}
@@ -319,12 +319,12 @@ function Board(props: {
             {content}
           </button>
         ) : (
-          <div key={index} className={className} style={style}>
+          <div key={tile.word} className={className} style={style}>
             {content}
           </div>
         );
       })}
-    </div>
+    </fieldset>
   );
 }
 
@@ -685,11 +685,9 @@ function Invite({ code }: { code: string }) {
       </div>
       <div className="invite-text">
         <p>Scan or enter this code</p>
-        <p
-          className="invite-code"
-          aria-label={`Room code ${code.split("").join(" ")}`}
-        >
-          {code}
+        <p className="invite-code">
+          <span aria-hidden="true">{code}</span>
+          <span className="sr">Room code {code.split("").join(" ")}</span>
         </p>
         <div className="row">
           <Btn onClick={share}>Share invite</Btn>
@@ -1170,10 +1168,13 @@ function Settings(props: {
     { key: "hazards", label: "Hazards", min: 0, max: 3 },
   ];
 
+  // A <label> needs a control inside it. Read-only rows have none, so they use a <div>.
+  const Setting = editable ? "label" : "div";
+
   return (
     <section className="settings" aria-labelledby="settings-title">
       <h2 id="settings-title">Game settings</h2>
-      <label className="setting">
+      <Setting className="setting">
         <span>
           Timer
           <small>When time runs out, the game moves on</small>
@@ -1181,6 +1182,7 @@ function Settings(props: {
         {editable ? (
           <input
             type="checkbox"
+            // biome-ignore lint/a11y/useAriaPropsForRole: A native checkbox already exposes its checked state to role="switch"; aria-checked would only duplicate it.
             role="switch"
             aria-label="Timer"
             className="switch"
@@ -1197,7 +1199,7 @@ function Settings(props: {
         ) : (
           <strong>{timerLabel(options.seconds)}</strong>
         )}
-      </label>
+      </Setting>
       {editable && options.seconds > 0 && (
         <label className="setting">
           <span>Time for each step</span>
@@ -1218,7 +1220,7 @@ function Settings(props: {
           </select>
         </label>
       )}
-      <label className="setting">
+      <Setting className="setting">
         <span>
           Type clues too
           <small>Shows each clue on every screen</small>
@@ -1226,6 +1228,7 @@ function Settings(props: {
         {editable ? (
           <input
             type="checkbox"
+            // biome-ignore lint/a11y/useAriaPropsForRole: A native checkbox already exposes its checked state to role="switch"; aria-checked would only duplicate it.
             role="switch"
             aria-label="Type clues too"
             className="switch"
@@ -1238,7 +1241,7 @@ function Settings(props: {
         ) : (
           <strong>{options.typed ? "On" : "Off"}</strong>
         )}
-      </label>
+      </Setting>
 
       <details className="fold board-settings">
         <summary>
@@ -1255,6 +1258,7 @@ function Settings(props: {
         >
           {mix.flatMap(([kind, count]) =>
             Array.from({ length: Math.max(0, count) }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: Decorative, aria-hidden swatches are identical within a kind and never reorder.
               <span key={`${kind}${i}`} className={`mix-${kind}`} />
             )),
           )}
@@ -1483,16 +1487,19 @@ function TeamPanel({ team, view }: { team: Team; view: View }) {
         <h2>
           <Glyph kind={team} /> {teamName[team]}
         </h2>
-        <p
-          className="score"
-          aria-label={`${score} of ${view.options.targets} points`}
-        >
-          {score}
-          <small>/{view.options.targets}</small>
+        <p className="score">
+          <span aria-hidden="true">
+            {score}
+            <small>/{view.options.targets}</small>
+          </span>
+          <span className="sr">
+            {score} of {view.options.targets} points
+          </span>
         </p>
       </div>
       <div className="pips" aria-hidden="true">
         {Array.from({ length: view.options.targets }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Decorative, aria-hidden pips are identical and positional; the list never reorders.
           <span key={i} className={i < score ? "pip pip-done" : "pip"} />
         ))}
       </div>
@@ -2213,11 +2220,12 @@ export function Room({ view, send, busy, connected, exit }: Controls) {
             <details className="fold history">
               <summary>Game history</summary>
               <ol reversed>
-                {view.log.map((line, i) => (
-                  <li key={view.log.length - i}>
-                    {line.replaceAll(" · ", ". ")}
-                  </li>
-                ))}
+                {/* Newest line first, so its position from the end is a stable sequence number. */}
+                {view.log
+                  .map((line, i) => ({ line, seq: view.log.length - i }))
+                  .map(({ line, seq }) => (
+                    <li key={seq}>{line.replaceAll(" · ", ". ")}</li>
+                  ))}
               </ol>
             </details>
           )}

@@ -246,6 +246,7 @@ function NameForm(props: {
 			<label className="stack">
 				{props.label}
 				<input
+					// biome-ignore lint/a11y/noAutofocus: This form only appears after the user chose to add or rename a group; focus (and the phone keyboard) must follow that choice.
 					autoFocus
 					maxLength={props.max}
 					autoComplete="off"
@@ -297,6 +298,7 @@ function Confirm(props: {
 						{props.action}
 					</button>
 				)}
+				{/* biome-ignore lint/a11y/noAutofocus: Focus guard for a destructive prompt. The safe "keep" action takes focus so a stray Enter or tap cannot confirm the deletion. */}
 				<button type="button" className="secondary" autoFocus onClick={props.onCancel}>
 					{props.keep}
 				</button>

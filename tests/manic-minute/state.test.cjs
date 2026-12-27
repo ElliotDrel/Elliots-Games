@@ -355,6 +355,15 @@ test("hub seeds a fresh roster without replacing local players or an active game
 	const playing = reducer(hydrate({}), { type: "play", mode: "timer" });
 	assert.equal(reducer(playing, roster), playing);
 });
+test("a late hub roster reaches an open score sheet and only extends an untouched roster", () => {
+	const sheet = reducer(hydrate({}), { type: "players" });
+	const seeded = reducer(sheet, roster);
+	assert.equal(activeGroup(seeded).players.length, 2);
+	const expanded = { type: "roster", players: [...roster.players, {id: "c", name: "Cal"}] };
+	assert.equal(activeGroup(reducer(seeded, expanded)).players.length, 3);
+	const scoring = reducer(seeded, {type: "adjust", id: "a", delta: 1});
+	assert.equal(reducer(scoring, expanded), scoring);
+});
 test("replay retains the chosen topic, clock and scores through reload and finish", () => {
 	let state = reducer(hydrate({ seenRules: true }), roster);
 	const card = currentCard(state);

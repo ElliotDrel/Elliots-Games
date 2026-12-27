@@ -18,6 +18,7 @@ export default function Sheet({ onClose, label, children, tapToClose }: Props) {
 	}, [onClose]);
 
 	return (
+		// biome-ignore lint/a11y/useKeyWithClickEvents: Tap-to-close is a pointer shortcut; the window Escape handler above closes every sheet from the keyboard.
 		<div
 			className="sheet"
 			role="dialog"

@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
+import { GameHelp } from "@/components/game-help/GameHelp";
 import Paircast from "./Paircast";
+
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
 export async function generateMetadata({
   searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}): Promise<Metadata> {
+}: Props): Promise<Metadata> {
   const index = Object.keys(await searchParams).length === 0;
   return {
     robots: { index, follow: index },
-    alternates: { canonical: "/paircast" },
+    alternates: { canonical: "https://games.elliotdrel.com/paircast" },
   };
 }
-export default Paircast;
+
+export default async function Page({ searchParams }: Props) {
+  const { room } = await searchParams;
+  return <Paircast help={<GameHelp game="paircast" />} invited={!!room} />;
+}

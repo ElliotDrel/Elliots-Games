@@ -703,6 +703,7 @@ export function AudioControls({ audio, onChange }: { audio: AudioSettings; onCha
 					<span>{label}</span>
 					<input
 						type="checkbox"
+						// biome-ignore lint/a11y/useAriaPropsForRole: A native checkbox already exposes its checked state to role="switch"; aria-checked would only duplicate it.
 						role="switch"
 						checked={audio[key] > 0}
 						onChange={(e) => {
