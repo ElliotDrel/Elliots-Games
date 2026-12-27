@@ -15,6 +15,7 @@ import {
   results,
   type Shelf,
   validMatch,
+  withRoster,
 } from "./model";
 import { transact } from "./storage";
 import { type Rpc, reconcile } from "./sync";
@@ -80,7 +81,7 @@ let changing = Promise.resolve();
 function identity(session: Session | null, offlineUser?: string) {
   auth = session;
   const id = session?.user.id ?? offlineUser ?? null;
-  if (state.ready && state.userId === id) return;
+  if (state.ready && state.userId === id && state.email === (session?.user.email ?? null)) return;
   update({ ...initial, userId: id, email: session?.user.email ?? null });
   changing = changing
     .catch(() => {})
@@ -125,7 +126,10 @@ export function startHub() {
           if (error) report(error);
         }
       };
-      await restore();
+      const cached = !navigator.onLine && localStorage.getItem("games:auth");
+      if (cached) {
+        identity(null, JSON.parse(cached)?.user?.id);
+      } else await restore();
       window.addEventListener("online", () => {
         if (!auth && state.userId) void restore().then(refresh).catch(report);
       });
@@ -263,11 +267,17 @@ export async function recordMatch(match: Match) {
     const target = new URLSearchParams(location.search).get("group");
     await local((s) => {
       if (s.sessions.some((r) => r.id === match.id)) return;
-      const groupId = s.groups.find((g) => g.id === target)?.id ?? null;
+      const group = s.groups.find((g) => g.id === target);
+      const groupId = group?.id ?? null;
       missingGroup = !!target && !groupId;
       enqueue(s, {
         kind: "save",
-        result: { id: match.id, ownerId: state.userId, groupId, data: match },
+        result: {
+          id: match.id,
+          ownerId: state.userId,
+          groupId,
+          data: group ? withRoster(match, group) : match,
+        },
       });
       saved = true;
     });
