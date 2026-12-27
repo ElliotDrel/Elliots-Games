@@ -1,0 +1,182 @@
+.night-shift {
+	.options {
+		gap: 1.5rem;
+		line-height: 1.5;
+	}
+
+	.options :is(h1, h2, p, ol) {
+		margin-block: 0;
+	}
+
+	.options section > * + * {
+		margin-top: 0.75rem;
+	}
+
+	.options section.stack > * + * {
+		margin-top: 0;
+	}
+
+	.options-now {
+		border: 2px solid var(--gold);
+	}
+
+	.options ol {
+		padding-left: 1.25rem;
+	}
+
+	.options li + li {
+		margin-top: 0.5rem;
+	}
+
+	.options table {
+		width: 100%;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+		text-align: left;
+	}
+
+	.options :is(th, td) {
+		padding: 0.5rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.options fieldset {
+		min-width: 0;
+		min-height: 100dvh;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.options legend {
+		padding: 0;
+		margin-bottom: 0.25rem;
+		font-family: var(--display);
+		font-size: 1.35rem;
+	}
+
+	.options-choice {
+		display: flex;
+		align-items: center;
+		gap: 0.85rem;
+		min-height: 48px;
+		padding: 0.6rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.options-choice small {
+		display: block;
+	}
+
+	.options-timer {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		margin-top: 0.5rem;
+		border: 1px solid var(--ink);
+	}
+
+	.options-timer label {
+		position: relative;
+	}
+
+	.options-timer input {
+		position: absolute;
+		opacity: 0;
+	}
+
+	.options-timer span {
+		display: grid;
+		place-items: center;
+		min-height: 48px;
+	}
+
+	.options-timer input:checked + span {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.options-warning {
+		padding: 0.75rem 1rem;
+		border: 2px solid var(--red);
+	}
+
+	.options-file {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 48px;
+		border: 1px solid var(--ink);
+	}
+
+	.options-file input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.options input:is([type="radio"], [type="checkbox"]) {
+		width: 1.25rem;
+		height: 1.25rem;
+		margin: 0;
+		flex: none;
+		accent-color: var(--teal);
+	}
+
+	.options-timer input:focus-visible + span,
+	.options-file:focus-within {
+		outline: 3px solid var(--gold);
+		outline-offset: 2px;
+	}
+
+	.options .options-danger {
+		color: var(--red);
+	}
+
+	.options-install summary {
+		min-height: 48px;
+		padding-block: 0.6rem;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--display);
+		font-size: 1.35rem;
+		cursor: pointer;
+	}
+
+	.options-install > div {
+		margin-top: 0.75rem;
+	}
+
+	.options .options-status {
+		position: fixed;
+		right: 1rem;
+		bottom: max(1rem, env(safe-area-inset-bottom));
+		left: 1rem;
+		z-index: 10;
+		max-width: 488px;
+		margin-inline: auto;
+		padding: 0.75rem 1rem;
+		border: 2px solid var(--gold);
+		background: var(--ink);
+		color: var(--paper);
+		pointer-events: none;
+	}
+
+	.options .options-status:empty {
+		opacity: 0;
+	}
+
+	.options-dialog {
+		width: calc(100% - 1.5rem);
+		max-width: 520px;
+		max-height: calc(100dvh - 1.5rem);
+		margin: auto auto max(0.75rem, env(safe-area-inset-bottom));
+		overflow-y: auto;
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+
+	.options-dialog::backdrop {
+		background: color-mix(in srgb, var(--ink) 75%, transparent);
+	}
+}
