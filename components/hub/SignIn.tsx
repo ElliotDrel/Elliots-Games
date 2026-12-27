@@ -17,6 +17,7 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
           Sign-in isn’t available right now. You can still play as a guest. Your groups and history
           stay on this device, and sharing with others isn’t available.
         </p>
+        <a href="/privacy">Privacy</a>
       </section>
     );
   return (
@@ -27,6 +28,7 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
         <strong>Signing in syncs everything saved in this browser.</strong> All your guest groups and
         finished games move into your account automatically, and so does everything you play next.
       </p>
+      <a href="/privacy">Privacy</a>
       {sent ? (
         <div role="status" className="hub-sent">
           <p>

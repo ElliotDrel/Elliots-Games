@@ -23,6 +23,7 @@ export default function Account() {
               ? `${saved} saved in this browser. You can keep playing without an account. Sign in to share a group or use another device.`
               : `${saved} saved on this device. Sharing groups and using another device aren’t available right now.`}
           </p>
+          {!configured && <a href="/privacy">Privacy</a>}
         </section>
         {configured && <SignIn />}
       </>

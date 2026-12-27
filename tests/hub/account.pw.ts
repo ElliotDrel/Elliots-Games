@@ -122,6 +122,7 @@ test("guest upload, QR invitation, approved claim and equal removal rights", asy
   expect((await db.query("select id from games_hub.sessions")).rows).toHaveLength(0);
 
   await a.goto("/settings");
+  await expect(a.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   await signInA();
   await expect(a.getByRole("link", { name: /Friday Night/ })).toBeVisible();
   await a.goto("/settings");
