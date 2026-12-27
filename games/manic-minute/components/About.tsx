@@ -34,7 +34,7 @@ export default function About() {
 			<p className="about__credit">
 				Based on the{" "}
 				<a href="https://www.amazon.com/SolidRoots-Manic-Minute-Game-Model/dp/B08XG8Q1L3">Manic Minute card game</a> by
-				Solid Roots. <a href="https://github.com/ElliotDrel/games">Source code</a>.
+				Solid Roots. <a href="https://github.com/ElliotDrel/Elliots-Games">Source code</a>.
 			</p>
 		</section>
 	);
