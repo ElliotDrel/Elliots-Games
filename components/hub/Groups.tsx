@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { configured, createGroup, joinGroup } from "@/lib/hub/bridge";
+import { rememberPage } from "@/lib/hub/return";
 import { useHub } from "@/lib/hub/useHub";
 import { listed } from "./format";
 import GroupPage from "./GroupPage";
@@ -119,8 +120,8 @@ function Join({ token }: { token: string }) {
       <h1>You’re invited to a group</h1>
       <section className="hub-panel">
         <p>
-          You’ll see every game the group has played. Games you save to it will be visible to everyone
-          in it.
+          You’ll see every game the group has played. Games you save to it will be visible to
+          everyone in it.
         </p>
         <button
           type="button"
@@ -178,7 +179,11 @@ export default function Groups() {
                 ? "It may be saved in your account or on another device."
                 : "It isn’t saved on this device."}
           </p>
-          <a className="hub-btn" href={userId || !configured ? "/groups" : "/settings"}>
+          <a
+            className="hub-btn"
+            onClick={rememberPage}
+            href={userId || !configured ? "/groups" : "/settings"}
+          >
             {userId || !configured ? "See your groups" : "Sign in"}
           </a>
         </section>
@@ -204,7 +209,9 @@ export default function Groups() {
                       : listed(names) || "No players yet"}
                   </span>
                   <small>
-                    {played ? `${played} ${played === 1 ? "game" : "games"} played` : "No games yet"}
+                    {played
+                      ? `${played} ${played === 1 ? "game" : "games"} played`
+                      : "No games yet"}
                   </small>
                 </a>
               </li>
@@ -215,7 +222,11 @@ export default function Groups() {
       <Create />
       {!userId && configured && (
         <p className="hub-aside">
-          Have a group already? <a href="/settings">Sign in</a> to see it here.
+          Have a group already?{" "}
+          <a href="/settings" onClick={rememberPage}>
+            Sign in
+          </a>{" "}
+          to see it here.
         </p>
       )}
     </>

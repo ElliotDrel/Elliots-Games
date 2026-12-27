@@ -20,6 +20,7 @@ import {
 } from "./model";
 import { retryResults, stageResult } from "./backup";
 import { cachedAccountId, gameAccount } from "./scope";
+import { consumeReturn, signInCallback } from "./return";
 import { transact } from "./storage";
 import { type Rpc, reconcile } from "./sync";
 
@@ -142,6 +143,11 @@ export function startHub() {
         });
         window.addEventListener("pageshow", () => checkGameAccount());
       }
+      const callback = new URL(location.href);
+      const returning =
+        callback.pathname === "/groups" &&
+        callback.searchParams.has("code") &&
+        !callback.searchParams.has("invite");
       const sdk = account();
       // An expired token while offline still belongs to this device's last
       // account. Use its cached ID only to select local storage, never for RPCs.
@@ -157,6 +163,16 @@ export function startHub() {
       };
       if (!navigator.onLine) identity(null, cachedAccountId());
       else await restore();
+      // Supabase removes code only after exchanging it successfully. Finish
+      // the local guest import before navigating, even on a slow connection.
+      if (returning && auth && !new URL(location.href).searchParams.has("code")) {
+        await changing;
+        const path = consumeReturn();
+        if (path !== "/groups") {
+          location.replace(path);
+          return;
+        }
+      }
       window.addEventListener("online", () => {
         if (!auth) void restore().then(refresh).catch(report);
       });
@@ -373,12 +389,6 @@ export const approve = (groupId: string, playerId: string, userId: string) =>
   online("hub_approve", { p_group: groupId, p_player: playerId, p_user: userId });
 export const removeMember = (groupId: string, userId: string) =>
   online("hub_remove_member", { p_group: groupId, p_user: userId });
-function returnUrl() {
-  const page = new URL("/groups", location.origin);
-  const token = new URLSearchParams(location.search).get("invite");
-  if (token) page.searchParams.set("invite", token);
-  return page.href;
-}
 export async function signIn(email?: string) {
   if (email !== undefined ? !emailEnabled : !googleEnabled)
     throw new Error("That sign-in method is unavailable.");
@@ -387,9 +397,12 @@ export async function signIn(email?: string) {
   const { error } = email
     ? await sdk.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: returnUrl() },
+        options: { emailRedirectTo: signInCallback() },
       })
-    : await sdk.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl() } });
+    : await sdk.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: signInCallback() },
+      });
   if (error) throw error;
 }
 export async function signOut() {

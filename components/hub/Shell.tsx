@@ -2,6 +2,7 @@
 
 import { type ReactNode, Suspense } from "react";
 import { sync } from "@/lib/hub/bridge";
+import { rememberPage } from "@/lib/hub/return";
 import { useHub } from "@/lib/hub/useHub";
 import { useAction } from "./useAction";
 import "./fonts.css";
@@ -62,7 +63,12 @@ export function Top({ view }: { view?: View }) {
       </a>
       <nav aria-label="Main">
         {links.map(([key, label]) => (
-          <a key={key} href={`/${key}`} aria-current={key === view ? "page" : undefined}>
+          <a
+            key={key}
+            href={`/${key}`}
+            onClick={key === "settings" ? rememberPage : undefined}
+            aria-current={key === view ? "page" : undefined}
+          >
             {label}
           </a>
         ))}

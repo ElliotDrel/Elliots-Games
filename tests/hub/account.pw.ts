@@ -30,7 +30,7 @@ async function fakeAccount(page: Page, email: string) {
   let challenge = "";
   let callback = "";
   await db.query("insert into auth.users values ($1)", [id]);
-  await page.route("**/auth/v1/**", async (route) => {
+  await page.context().route("**/auth/v1/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.pathname === "/auth/v1/logout") return route.fulfill({ status: 204 });
@@ -62,7 +62,7 @@ async function fakeAccount(page: Page, email: string) {
       },
     });
   });
-  await page.route("**/rest/v1/rpc/**", async (route) => {
+  await page.context().route("**/rest/v1/rpc/**", async (route) => {
     const req = route.request();
     expect(req.headers().authorization).toBe(`Bearer ${accessToken}`);
     const rpc = new URL(req.url()).pathname.split("/").at(-1);
@@ -92,11 +92,11 @@ async function fakeAccount(page: Page, email: string) {
       return route.fulfill({ status: 400, json: { code, message } });
     }
   });
-  return async () => {
+  return async (target = page) => {
     await page.getByLabel("Or get a sign-in link by email").fill(email);
     await button(page, "Email me a link").click();
     await expect(page.getByText("We sent a sign-in link", { exact: false })).toBeVisible();
-    await page.goto(callback);
+    await target.goto(callback);
   };
 }
 
@@ -124,8 +124,7 @@ test("guest upload, QR invitation, approved claim and equal removal rights", asy
   await a.goto("/settings");
   await expect(a.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   await signInA();
-  await expect(a.getByRole("link", { name: /Friday Night/ })).toBeVisible();
-  await a.goto("/settings");
+  await expect(a).toHaveURL("/settings");
   await expect(a.getByText("1 group and 1 finished game, all synced.")).toBeVisible();
   await a.goto(group);
   await button(a, "Invite with a QR code").click();
@@ -176,8 +175,7 @@ test("an account change in another tab closes an active game before it can save 
   const signInFirst = await fakeAccount(page, "first@example.test");
   await page.goto("/settings");
   await signInFirst();
-  await page.waitForURL("**/groups");
-  await page.goto("/settings");
+  await expect(page).toHaveURL("/settings");
   await expect(button(page, "Sign out")).toBeVisible();
   const game = await context.newPage();
   await game.route("**/rest/v1/rpc/**", (route) =>
@@ -194,8 +192,7 @@ test("an account change in another tab closes an active game before it can save 
   await expect(button(game, "Finish game")).toHaveCount(0);
   const signInSecond = await fakeAccount(page, "second@example.test");
   await signInSecond();
-  await page.waitForURL("**/groups");
-  await page.goto("/settings");
+  await expect(page).toHaveURL("/settings");
   await expect(page.getByText("second@example.test")).toBeVisible();
   await game.goto("/manic-minute");
   await button(game, "Groups & scores").click();
@@ -210,7 +207,8 @@ test("a saved group can deal while a signed-in phone waits for a token refresh",
   const signIn = await fakeAccount(page, "offline@example.test");
   await page.goto("/settings");
   await signIn();
-  await page.waitForURL("**/groups");
+  await expect(button(page, "Sign out")).toBeVisible();
+  await page.goto("/groups");
   await page.getByLabel("Group name").fill("Friday Night");
   await page.getByLabel("Who’s in it?").fill("Alex, Bea, Cal, Dee, Eve");
   await button(page, "Create group").click();
@@ -240,4 +238,43 @@ test("a saved group can deal while a signed-in phone waits for a token refresh",
   } finally {
     gate.resolve();
   }
+});
+
+test("Google returns to the current history filter and fragment", async ({ page }) => {
+  await fakeAccount(page, "history@example.test");
+  const path = "/history?game=mafia#scores";
+  await page.goto(path);
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page).toHaveURL("/settings?returnTo=" + encodeURIComponent(path));
+  await button(page, "Continue with Google").click();
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test("email opened in another tab restores a game URL without exposing it to the provider", async ({
+  page,
+  context,
+}) => {
+  const signIn = await fakeAccount(page, "player@example.test");
+  const game = "/manic-minute?group=" + randomUUID() + "#game-help";
+  await page.goto("/settings?returnTo=" + encodeURIComponent(game));
+  const tab = await context.newPage();
+  const otp = page.waitForRequest("**/auth/v1/otp**");
+  await signIn(tab);
+  expect(new URL((await otp).url()).searchParams.get("redirect_to")).toBe(
+    new URL("/groups", page.url()).href,
+  );
+  await expect(tab).toHaveURL(game);
+  await expect(tab.locator("#game-help")).toBeVisible();
+  await expect
+    .poll(() => tab.evaluate(() => localStorage.getItem("games:sign-in-return")))
+    .toBeNull();
+});
+
+test("an untrusted return link falls back to Account", async ({ page }) => {
+  const signIn = await fakeAccount(page, "safe@example.test");
+  await page.goto("/settings?returnTo=%2F%2Foutside.invalid");
+  await signIn();
+  await expect(button(page, "Sign out")).toBeVisible();
+  await expect(page).toHaveURL("/settings");
 });
