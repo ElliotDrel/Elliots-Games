@@ -44,7 +44,7 @@ export function GameHelp({ game, rules }: { game: HelpGame; rules?: ReactNode })
 					))}
 				</div>
 				<p className={styles.source}>
-					This site is open source. <a href="https://github.com/ElliotDrel/games">See the code on GitHub</a>.
+					This site is open source. <a href="https://github.com/ElliotDrel/Elliots-Games">See the code on GitHub</a>.
 				</p>
 			</div>
 		</section>
