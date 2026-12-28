@@ -42,6 +42,9 @@
   padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0
     max(8px, env(safe-area-inset-left));
 }
+.game-bar [role="status"] {
+  margin-left: auto;
+}
 .game-after {
   flex-wrap: wrap;
   padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
