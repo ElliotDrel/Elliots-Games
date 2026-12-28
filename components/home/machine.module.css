@@ -118,8 +118,10 @@
   box-shadow: 0 calc(6 * var(--u)) 0 rgb(0 0 0 / 0.3);
 }
 /* A short wiggle every few seconds, until someone turns it. */
-.crank[data-idle]:not(:hover, :focus-visible, :active) {
-  animation: nudge 5s ease-in-out 2s infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .crank[data-idle]:not(:hover, :focus-visible, :active) {
+    animation: nudge 5s ease-in-out 2s infinite;
+  }
 }
 .crank svg {
   display: block;
@@ -267,9 +269,7 @@
   }
 }
 @keyframes nudge {
-  0%,
-  14%,
-  100% {
+  14% {
     rotate: none;
   }
   2%,
@@ -327,7 +327,6 @@
     transition: none;
   }
   .dome[data-turning] .ball,
-  .crank[data-idle]:not(:hover, :focus-visible, :active),
   .capsule,
   .prize > :not(.choices) {
     animation: none;

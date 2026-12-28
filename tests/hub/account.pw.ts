@@ -93,7 +93,7 @@ async function fakeAccount(page: Page, email: string, id = randomUUID()) {
   });
   return async (target = page) => {
     await page.getByText("Sign in by email", { exact: true }).click();
-    await page.getByLabel("Get a sign-in link by email").fill(email);
+    await page.getByLabel("Email address").fill(email);
     await button(page, "Email me a link").click();
     await expect(page.getByText("We sent a sign-in link", { exact: false })).toBeVisible();
     await target.goto(callback);
@@ -303,7 +303,7 @@ test("signing in from a game's own bar returns to it with the guest score", asyn
   await expect(page).toHaveURL("/settings?returnTo=%2Fmanic-minute");
 
   // Google is the one visible choice until someone asks for email.
-  const field = page.getByLabel("Get a sign-in link by email");
+  const field = page.getByLabel("Email address");
   await expect(field).toBeHidden();
   await page.getByText("Sign in by email", { exact: true }).click();
   await expect(field).toBeVisible();
@@ -311,6 +311,7 @@ test("signing in from a game's own bar returns to it with the guest score", asyn
   await button(page, "Continue with Google").click();
   await expect(page).toHaveURL("/manic-minute");
   await expect(page.locator(".scores__row")).toContainText("Avery");
+  await expect(page.locator(".scores__pts")).toHaveText("1");
   await expect(bar.getByRole("link", { name: "All games" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Sign in" })).toBeHidden();
 });

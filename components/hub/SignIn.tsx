@@ -32,6 +32,7 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
   const id = useId();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
+  // Kept here so "Use a different email" comes back with the field still open.
   const [byEmail, setByEmail] = useState(false);
   const { busy, error, run } = useAction();
   if (!configured || (!googleEnabled && !emailEnabled))
@@ -53,7 +54,7 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
         if (to) void run(() => signIn(to)).then((ok) => ok && setSent(to));
       }}
     >
-      <label htmlFor={id}>Get a sign-in link by email</label>
+      <label htmlFor={id}>Email address</label>
       <div className="hub-inline">
         <input
           id={id}
