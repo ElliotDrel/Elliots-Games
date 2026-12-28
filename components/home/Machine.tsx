@@ -120,6 +120,7 @@ export default function Machine({ pool }: { pool: Game[] }) {
             <button
               type="button"
               className={styles.crank}
+              data-idle={turns === 0 || undefined}
               style={{ "--turns": turns } as CSSProperties}
               aria-label="Turn the crank for a random game"
               aria-disabled={turning}

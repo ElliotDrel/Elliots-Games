@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { type Game, gameNames } from "@/lib/hub/model";
 import { configured } from "@/lib/hub/bridge";
+import { rememberPage } from "@/lib/hub/return";
 import { useHub } from "@/lib/hub/useHub";
 import { matchLink } from "./links";
 import "./bar.css";
@@ -11,7 +12,7 @@ import "./bar.css";
 // Both strips sit in the page flow, so they never cover a game's own controls.
 // bar.css removes them during a live round.
 function Bar({ game, children }: { game: Game; children: ReactNode }) {
-  const { lastSaved, issue, resultNotice, userId } = useHub();
+  const { ready, lastSaved, issue, resultNotice, userId } = useHub();
   return (
     <>
       <nav className="game-bar" data-game={game} aria-label="Elliot’s games">
@@ -28,6 +29,12 @@ function Bar({ game, children }: { game: Game; children: ReactNode }) {
             </a>
           )}
         </span>
+        {/* Wait for the saved account, so signed-in players never see this flash by. */}
+        {configured && ready && !userId && (
+          <a href="/settings" onClick={rememberPage}>
+            Sign in
+          </a>
+        )}
       </nav>
       {/* Shown even after a saved game: a later save can fail while the last result is still linked. */}
       {issue && (

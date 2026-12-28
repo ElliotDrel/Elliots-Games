@@ -42,6 +42,9 @@
   padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0
     max(8px, env(safe-area-inset-left));
 }
+.game-bar [role="status"] {
+  margin-left: auto;
+}
 .game-after {
   flex-wrap: wrap;
   padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
@@ -69,6 +72,7 @@
   box-sizing: border-box;
   color: inherit;
   text-decoration: none;
+  white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
 }
 .game-bar a:focus-visible,
@@ -93,6 +97,20 @@
   border-radius: calc(var(--chip-r) + 4px);
   background: var(--chip-bg) padding-box;
   color: var(--chip-ink);
+}
+
+/* Room for All games, See results and Sign in on the smallest phones. */
+@media (max-width: 359px) {
+  .game-bar {
+    gap: 4px;
+    font-size: 0.875rem;
+  }
+  .game-bar a {
+    padding: 0 6px;
+  }
+  .game-bar .game-bar-result {
+    padding: 0 10px;
+  }
 }
 
 /* Each bar takes its game's own background. */

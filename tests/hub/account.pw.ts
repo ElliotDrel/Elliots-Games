@@ -92,7 +92,8 @@ async function fakeAccount(page: Page, email: string, id = randomUUID()) {
     }
   });
   return async (target = page) => {
-    await page.getByLabel("Or get a sign-in link by email").fill(email);
+    await page.getByText("Sign in by email", { exact: true }).click();
+    await page.getByLabel("Email address").fill(email);
     await button(page, "Email me a link").click();
     await expect(page.getByText("We sent a sign-in link", { exact: false })).toBeVisible();
     await target.goto(callback);
@@ -287,6 +288,32 @@ test("email opened in another tab restores a game URL without exposing it to the
   await expect
     .poll(() => tab.evaluate(() => localStorage.getItem("games:sign-in-return")))
     .toBeNull();
+});
+
+test("signing in from a game's own bar returns to it with the guest score", async ({ page }) => {
+  await fakeAccount(page, "bar@example.test");
+  await page.goto("/manic-minute");
+  await button(page, "Groups & scores").click();
+  await page.getByLabel("Player name").fill("Avery");
+  await button(page, "Add player").click();
+  await button(page, "Give Avery a point").click();
+  await expect(page.locator(".plist__score")).toHaveText("1");
+  const bar = page.getByRole("navigation", { name: "Elliot’s games" });
+  await bar.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("/settings?returnTo=%2Fmanic-minute");
+
+  // Google is the one visible choice until someone asks for email.
+  const field = page.getByLabel("Email address");
+  await expect(field).toBeHidden();
+  await page.getByText("Sign in by email", { exact: true }).click();
+  await expect(field).toBeVisible();
+
+  await button(page, "Continue with Google").click();
+  await expect(page).toHaveURL("/manic-minute");
+  await expect(page.locator(".scores__row")).toContainText("Avery");
+  await expect(page.locator(".scores__pts")).toHaveText("1");
+  await expect(bar.getByRole("link", { name: "All games" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Sign in" })).toBeHidden();
 });
 
 test("an untrusted return link falls back to Account", async ({ page }) => {
