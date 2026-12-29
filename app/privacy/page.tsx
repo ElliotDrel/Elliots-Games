@@ -110,7 +110,8 @@ export default function Page() {
             </p>
             <p>
               If you sign in from an unfinished game that runs on this device, that game’s save
-              switches to your account so you can keep playing. Paircast rooms don’t switch.
+              switches to your account so you can keep playing. Paircast and Impostor room seats
+              stay with the original guest or account. Finish the round before signing in.
             </p>
             <p>
               New groups and finished games sync automatically while you’re signed in. This browser
@@ -140,9 +141,9 @@ export default function Page() {
           <section>
             <h2>Services that run the site</h2>
             <p>
-              Vercel hosts the site. Supabase handles accounts, stored games and live Paircast
-              updates. Google handles Google sign-in. When email sign-in is available, Resend
-              receives your email address so it can deliver your sign-in link.
+              Vercel hosts the site. Supabase handles accounts, stored games and live Paircast and
+              Impostor updates. Google handles Google sign-in. When email sign-in is available,
+              Resend receives your email address so it can deliver your sign-in link.
             </p>
             <p>
               These services may process basic request details and logs, such as your IP address,

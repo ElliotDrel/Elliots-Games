@@ -41,7 +41,7 @@ export function keepGroup(path: string) {
 // unfinished save. Never copy a live seat or replace an existing account save.
 export function resumeLocalGame(page: URL, user: string) {
   const game = page.pathname.split("/")[1];
-  if (user !== cachedAccountId()) return;
+  if (user !== cachedAccountId() || page.pathname.startsWith("/impostor/")) return;
   const group = page.searchParams.get("group");
   const bases =
     game === "manic-minute"

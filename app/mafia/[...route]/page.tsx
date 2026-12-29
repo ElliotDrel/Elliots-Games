@@ -26,6 +26,7 @@ export async function generateMetadata({
       "/mafia/" + page,
       title,
       "Pass one phone to deal secret roles. Follow the narrator, debate with friends and vote to uncover the Mafia.",
+      "mafia",
     ),
     robots: { index: path === page },
   };

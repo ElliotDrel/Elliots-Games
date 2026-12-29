@@ -54,10 +54,8 @@ export const cards: Record<string, Card> = {
 } as const;
 
 export function preview(path: string, title: string, description: string, game?: string): Metadata {
-  const key = Object.hasOwn(cards, guideKey(path))
-    ? guideKey(path)
-    : game || path.split("/")[1] || "home";
-  const card = Object.hasOwn(cards, key) ? (key as keyof typeof cards) : "games";
+  const key = game || (path.startsWith("/games/") ? guideKey(path) : path.split("/")[1]) || "home";
+  const card = Object.hasOwn(cards, key) ? key : "games";
   const url = new URL(path, origin).href;
   const image = {
     url: origin + "/share/" + card,

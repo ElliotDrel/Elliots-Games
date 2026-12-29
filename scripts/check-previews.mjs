@@ -75,6 +75,10 @@ try {
       assert.equal(image, value("twitter:image"), path);
       const url = new URL(image);
       assert.equal(url.origin, site, path);
+      const slug = new URL(path, site).pathname.match(
+        /^\/(?:games\/)?(mafia|manic-minute|night-shift|paircast|impostor)(?:\/|$)/,
+      )?.[1];
+      if (slug) assert.equal(url.pathname, "/share/" + slug, path + " used another game’s card");
       if (images.has(agent + image)) continue;
       const response = await get(url.pathname + url.search);
       assert.match(response.headers.get("content-type") || "", /^image\/(png|jpeg)/, image);

@@ -556,3 +556,27 @@ test("retry from an invitation keeps only the invite, never the provider error",
   await expect(button(page, "Join the group")).toBeVisible();
   await expect(page).toHaveURL("/groups?invite=example");
 });
+
+test("signing in at an Impostor room leaves one-phone guest progress alone", async ({
+  page,
+  baseURL,
+}) => {
+  const id = randomUUID();
+  const signIn = await fakeAccount(page, "room@example.test", id);
+  const game = "/impostor/room";
+  await page.goto("/settings?returnTo=" + encodeURIComponent(game), {
+    referer: new URL(game, baseURL).href,
+  });
+  await page.evaluate(() => localStorage.setItem("impostor", "a guest save"));
+  await signIn();
+  await expect(page).toHaveURL(game);
+  expect(
+    await page.evaluate(
+      (id) => [
+        localStorage.getItem("impostor"),
+        localStorage.getItem("impostor:" + JSON.stringify([id, null])),
+      ],
+      id,
+    ),
+  ).toEqual(["a guest save", null]);
+});
