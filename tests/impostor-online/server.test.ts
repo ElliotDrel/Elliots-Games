@@ -227,15 +227,35 @@ test("bad requests are refused before they reach a room", async () => {
   assert.equal((await server.raw("{}", "text/plain")).status, 415);
 });
 
-test("expired rooms close at once and are cleared by the next one", async () => {
-  const p = await party(3);
+async function expire(code: string) {
   await server.settled();
   await server.db.exec("alter table public.impostor_rooms disable trigger all");
-  await server.db.query(
-    "update public.impostor_rooms set updated_at=now()-interval '25 hours' where code=$1",
-    [p.code],
+  try {
+    await server.db.query(
+      "update public.impostor_rooms set updated_at=now()-interval '25 hours' where code=$1",
+      [code],
+    );
+  } finally {
+    await server.db.exec("alter table public.impostor_rooms enable trigger all");
+  }
+}
+
+test("retrying a create after expiry opens a fresh, usable room", async () => {
+  const p = await party(3);
+  await expire(p.code);
+  const request = { token: p.tokens[0], name: "Again" };
+  const { room } = await call(request);
+  assert.deepEqual(
+    room.seats.map((s) => s.name),
+    ["Again"],
   );
-  await server.db.exec("alter table public.impostor_rooms enable trigger all");
+  assert.equal((await call(request)).room.code, room.code);
+  assert.equal((await call({ code: room.code, token: request.token })).status, 200);
+});
+
+test("expired rooms close at once and are cleared by the next one", async () => {
+  const p = await party(3);
+  await expire(p.code);
   assert.equal((await p.get(0)).status, 404);
   await call({ token: token(), name: "New" });
   await server.settled();

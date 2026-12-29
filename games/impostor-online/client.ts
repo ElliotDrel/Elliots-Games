@@ -61,18 +61,24 @@ export async function request(body: {
 }
 
 const saving = new Map<string, Promise<void>>();
-const ids = new Map<string, string>();
-async function save({ round: _round, ...match }: Replay, key: string) {
-  let id = ids.get(key);
+// The same match goes to several owners, but session IDs are globally unique.
+// A seat must keep its own ID even when the storage marker can't be written.
+async function historyId(key: string, seat: string) {
+  const bytes = new TextEncoder().encode(`${key}:${seat}`);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const h = Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20)}`;
+}
+
+async function save({ round: _round, ...match }: Replay, key: string, seat: string) {
+  let id: string | null = null;
   try {
-    const stored = localStorage.getItem(key);
-    if (stored === "saved") return;
-    id = stored || id || crypto.randomUUID();
-    localStorage.setItem(key, id);
+    id = localStorage.getItem(key);
+    if (id === "saved") return;
   } catch {
-    id ??= crypto.randomUUID();
+    // IndexedDB can still work when localStorage is blocked.
   }
-  ids.set(key, id);
+  id ||= await historyId(key, seat);
   await recordMatch({ ...match, id, game: "impostor" });
   try {
     localStorage.setItem(key, "saved");
@@ -82,13 +88,13 @@ async function save({ round: _round, ...match }: Replay, key: string) {
 }
 
 /** Save a finished round to this player's history once, across polls, reloads and tabs. */
-export function recordReplay(replay: Replay) {
+export function recordReplay(replay: Replay, seat: string) {
   const key = storageKey(`impostor-room:match:${replay.matchId}`, "account");
   const existing = saving.get(key);
   if (existing) return existing;
   const task = (async () => {
-    if (navigator.locks) await navigator.locks.request(key, () => save(replay, key));
-    else await save(replay, key);
+    if (navigator.locks) await navigator.locks.request(key, () => save(replay, key, seat));
+    else await save(replay, key, seat);
   })().catch((error) => {
     saving.delete(key);
     throw error;

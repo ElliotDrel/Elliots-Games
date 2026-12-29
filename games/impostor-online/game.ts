@@ -56,7 +56,7 @@ function clean(value: unknown, limit: number, empty: string) {
   const text = tidy(value);
   check(text, empty);
   check(
-    text.length <= limit && !/[\p{Cc}\p{Bidi_Control}]/u.test(text),
+    text.length <= limit && !/[\p{Cc}\p{Cf}]/u.test(text),
     `Use up to ${limit} ordinary characters.`,
   );
   return text;

@@ -4,7 +4,7 @@ export const words: Record<string, string> = {
   Animals:
     "Penguin, Octopus, Giraffe, Hedgehog, Shark, Flamingo, Sloth, Raccoon, Goldfish, Kangaroo, Peacock, Bat, Camel, Owl, Lobster, Panda, Snail, Horse",
   Places:
-    "Airport, Library, Beach, Casino, Dentist, Museum, Gym, Hotel, Farm, Cinema, Supermarket, Zoo, Lighthouse, Hospital, Car wash, Haunted house, Campsite, Ski resort",
+    "Airport, Library, Beach, Casino, Train station, Museum, Gym, Hotel, Farm, Cinema, Supermarket, Zoo, Lighthouse, Hospital, Car wash, Haunted house, Campsite, Ski resort",
   "Around the house":
     "Toaster, Pillow, Ladder, Mirror, Vacuum cleaner, Doorbell, Candle, Fridge, Bathtub, Remote control, Umbrella, Scissors, Alarm clock, Washing machine, Curtains, Toothbrush, Stapler, Couch",
   Jobs: "Pilot, Firefighter, Magician, Lifeguard, Astronaut, Chef, Judge, Hairdresser, Plumber, Spy, Teacher, Detective, Referee, Farmer, Dentist, Tattoo artist, Clown, Beekeeper",

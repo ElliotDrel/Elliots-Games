@@ -51,9 +51,10 @@ export async function roomServer() {
             [body.state, filter("id"), filter("version")],
           );
         if (method === "DELETE")
-          return tx.query("delete from public.impostor_rooms where updated_at<$1", [
-            filter("updated_at"),
-          ]);
+          return tx.query(
+            "delete from public.impostor_rooms where updated_at<$1 and ($2::uuid is null or id=$2)",
+            [filter("updated_at"), filter("id")],
+          );
         return tx.query(
           "select * from public.impostor_rooms where ($1::text is null or code=$1) and ($2::uuid is null or id=$2)",
           [filter("code"), filter("id")],

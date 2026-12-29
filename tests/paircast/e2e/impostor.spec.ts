@@ -105,6 +105,11 @@ test("three phones join by QR, answer together, vote privately and rematch", asy
     }),
   );
   expect(new Set(prompts).size).toBe(2);
+  // Checking the question again must not leave the draft on display.
+  expect(await question(host, names[0])).toBe(prompts[0]);
+  await expect(host.getByLabel("Your answer")).toHaveCount(0);
+  await tap(button(host, "Continue my answer"));
+  await expect(host.getByLabel("Your answer")).toHaveValue(answers[0]);
   const odd = prompts.findIndex((p) => prompts.filter((other) => other === p).length === 1);
   const crew = (odd + 1) % 3;
 

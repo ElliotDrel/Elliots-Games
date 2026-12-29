@@ -32,6 +32,7 @@ async function connect(context: BrowserContext) {
 async function look(page: Page) {
   const button = page.getByRole("button", { name: "Hold to see your card" });
   await button.hover();
+  await settle(page);
   await page.mouse.down();
   const card = page.locator(".im-card");
   await expect(card).not.toContainText("should look");
@@ -169,8 +170,24 @@ test("history catches up on a round that ended while a phone was away", async ({
   await contexts[2].unroute("**/api/impostor");
   await connect(contexts[2]);
   const back = await contexts[2].newPage();
-  await back.goto(host.url());
-  await expect(back.getByRole("heading", { name: /first$/ })).toBeVisible();
-  await expect(back.locator(".game-bar-result").first()).toHaveAttribute("href", /match=/);
+  // A full localStorage must not create a second history entry on reload.
+  await back.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("impostor-room:match:"))
+        throw new DOMException("Full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  for (let visit = 0; visit < 2; visit++) {
+    const saved = back.waitForRequest(
+      (request) => request.url().endsWith("/api/impostor") && request.postDataJSON()?.since === 1,
+    );
+    await back.goto(host.url());
+    await expect(back.getByRole("heading", { name: /first$/ })).toBeVisible();
+    await saved;
+  }
+  await back.goto("/history");
+  await expect(back.locator('.hub-games a[data-game="impostor"]')).toHaveCount(1);
   for (const context of contexts) await context.close();
 });

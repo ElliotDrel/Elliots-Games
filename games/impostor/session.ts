@@ -24,7 +24,7 @@ export function useSession() {
       if (current.current && localStorage.getItem(KEY) === stored.current) return false;
       const { save: found, raw, damaged } = load();
       stored.current = raw;
-      if (damaged) setNotice("damaged");
+      setNotice(damaged ? "damaged" : null);
       show(found);
       return true;
     } catch {

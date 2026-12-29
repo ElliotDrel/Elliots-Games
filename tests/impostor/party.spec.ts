@@ -20,6 +20,7 @@ async function seat(page: Page) {
 }
 /** Holds the card as a finger would and returns what it said. */
 async function peek(page: Page) {
+  await page.waitForTimeout(400);
   const box = await button(page, "Hold to see your card").boundingBox();
   if (!box) throw new Error("No card to hold");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -30,6 +31,20 @@ async function peek(page: Page) {
   await expect(card(page).locator("strong")).toHaveCount(0);
   return text;
 }
+
+test("a sliding finger conceals the card before release", async ({ page }) => {
+  await seat(page);
+  await tap(page, "Play with 4");
+  await expect(heading(page, "Alex")).toBeVisible();
+  const hold = button(page, "Hold to see your card");
+  await hold.hover();
+  await page.waitForTimeout(400);
+  await page.mouse.down();
+  await expect(card(page).locator("strong")).toBeVisible();
+  await page.mouse.move(1, 1);
+  await expect(card(page)).toHaveText("Only Alex should look.");
+  await page.mouse.up();
+});
 
 test("a word round deals, votes, scores and goes straight to a rematch", async ({ page }) => {
   await seat(page);

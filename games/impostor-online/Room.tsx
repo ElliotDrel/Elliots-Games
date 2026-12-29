@@ -319,7 +319,7 @@ function Lobby(props: Props) {
 
 /* ---------- a live round ---------- */
 
-function Card({ view, onSeen }: { view: View; onSeen?: () => void }) {
+function Card({ view, onHeld }: { view: View; onHeld?: (held: boolean) => void }) {
   const [held, setHeld] = useState(false);
   const { card, settings, impostors } = view;
   if (!card) return null;
@@ -332,7 +332,7 @@ function Card({ view, onSeen }: { view: View; onSeen?: () => void }) {
         held={held}
         onHeld={(next) => {
           setHeld(next);
-          if (next) onSeen?.();
+          onHeld?.(next);
         }}
       >
         <strong className={card.text ? long(card.text) : undefined}>
@@ -364,7 +364,8 @@ function Waiting({ view }: { view: View }) {
 
 function Answer({ view, send, busy }: Props) {
   const [text, setText] = useState(view.answer ?? "");
-  const [seen, setSeen] = useState(view.answer !== null);
+  const [seen, setSeen] = useState(false);
+  const [held, setHeld] = useState(false);
   const [editing, setEditing] = useState(view.answer === null);
   // A half-written answer can give the question away, so it hides with the card.
   useConceal(() => {
@@ -381,8 +382,21 @@ function Answer({ view, send, busy }: Props) {
       {view.card &&
         (editing ? (
           <form className="im-stack" onSubmit={submit}>
-            <Card view={view} onSeen={() => setSeen(true)} />
-            {seen && (
+            <Card
+              view={view}
+              onHeld={(next) => {
+                setHeld(next);
+                // Release makes a blank field available. A draft stays covered
+                // until its author deliberately resumes typing.
+                if (next || text) setSeen(next);
+              }}
+            />
+            {!seen && text && (
+              <button type="button" onClick={() => setSeen(true)}>
+                Continue my answer
+              </button>
+            )}
+            {seen && !held && (
               <label>
                 Your answer
                 <input
@@ -395,14 +409,24 @@ function Answer({ view, send, busy }: Props) {
                 />
               </label>
             )}
-            <button type="submit" className="im-main" disabled={busy || !seen || !text.trim()}>
+            <button
+              type="submit"
+              className="im-main"
+              disabled={busy || held || !seen || !text.trim()}
+            >
               Lock in my answer
             </button>
           </form>
         ) : (
           <>
             <p>They all appear together, once everyone has answered.</p>
-            <button type="button" onClick={() => setEditing(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                setSeen(true);
+                setEditing(true);
+              }}
+            >
               Change my answer
             </button>
           </>

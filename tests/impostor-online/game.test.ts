@@ -45,6 +45,8 @@ test("rooms hold 3 to 12 people with different names", () => {
   assert.throws(() => join(g, "x", " player  1 "), Rejected);
   assert.throws(() => join(g, "x", "  "), Rejected);
   assert.throws(() => join(g, "x", "a\u202eb"), Rejected);
+  assert.throws(() => join(g, "x", "Player 1\u200b"), Rejected);
+  assert.throws(() => join(g, "x", "\u200d"), Rejected);
   for (let i = 2; i < 12; i++) join(g, `p${i}`, `Player ${i}`);
   assert.throws(() => join(g, "x", "Thirteenth"), Rejected);
   send(g, "p0", { type: "start" });

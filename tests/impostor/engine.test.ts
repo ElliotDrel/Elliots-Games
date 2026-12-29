@@ -132,6 +132,8 @@ test("a question round keeps one answer each and ends without a word guess", () 
   const over = run(dealt, ...seen(3, " Seven "), next, next, { type: "accuse", seats: [0] });
   assert.deepEqual(live(over).answers, ["Seven", "Seven", "Seven"]);
   assert.equal(live(over).winner, "Crew");
+  for (const patch of [{ winner: "Impostors" }, { accused: [1] }])
+    assert.throws(() => parseSave(JSON.stringify({ ...over, round: { ...live(over), ...patch } })));
 });
 
 test("a repeated or late private move can't act for the next player", () => {
@@ -156,6 +158,18 @@ test("a repeated or late private move can't act for the next player", () => {
   );
   assert.deepEqual(live(over).accused, [0]);
   assert.equal(live(over).winner, "Crew");
+  const result = live(over);
+  const event = result.events.find((e) => e.label === "Secret vote");
+  assert.equal(event?.detail, "Accused Alex");
+  assert.ok(event);
+  event.detail = "Alex: Bea; Bea: Alex; Cal: Alex";
+  assert.equal(
+    completedMatch(result)?.events.find((e) => e.label === "Secret vote")?.detail,
+    "Accused Alex",
+  );
+  assert.throws(() =>
+    parseSave(JSON.stringify({ ...over, round: { ...result, accused: [2], winner: "Impostors" } })),
+  );
 });
 
 test("a tie for the last place accuses nobody in that tie", () => {
@@ -208,10 +222,8 @@ test("prompts don't repeat until the pool runs out, and custom ones follow the r
 });
 
 test("the built-in deck has no duplicates and every question has a pair", () => {
-  for (const list of Object.values(words)) {
-    const entries = list.split(", ");
-    assert.equal(new Set(entries).size, entries.length);
-  }
+  const entries = Object.values(words).flatMap((list) => list.toLowerCase().split(", "));
+  assert.equal(new Set(entries).size, entries.length);
   const pairs = Object.values(questions).flat();
   assert.equal(new Set(pairs.flat()).size, pairs.length * 2);
   assert.ok(pairs.flat().every((q) => q.endsWith("?") && q.length <= PROMPT_MAX));

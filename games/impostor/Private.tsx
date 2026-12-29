@@ -1,6 +1,13 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useConceal } from "./device";
 
 const ASSISTED_MS = 8000;
@@ -37,9 +44,15 @@ export function HoldToSee({
         type="button"
         className="im-hold"
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
+          if (!e.isPrimary || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           onHeld(true);
+        }}
+        onPointerMove={(e) => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+          if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom)
+            hide();
         }}
         onPointerUp={hide}
         onPointerCancel={hide}
@@ -79,18 +92,22 @@ export function Fresh({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0);
     box.current?.focus({ preventScroll: true });
   }, []);
+  function guard(e: SyntheticEvent) {
+    // Choosing a name does nothing until it's confirmed, so that works right away.
+    const choice = (e.target as Element).closest("button[aria-pressed]");
+    if (choice || performance.now() - shown.current > 350) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
   return (
     <div
       ref={box}
       className="im-stack"
       tabIndex={-1}
-      onClickCapture={(e) => {
-        // Choosing a name does nothing until it's confirmed, so that works right away.
-        const choice = (e.target as Element).closest("button[aria-pressed]");
-        if (choice || performance.now() - shown.current > 350) return;
-        e.preventDefault();
-        e.stopPropagation();
+      onPointerDownCapture={(e) => {
+        if ((e.target as Element).closest(".im-hold")) guard(e);
       }}
+      onClickCapture={guard}
     >
       {children}
     </div>

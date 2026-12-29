@@ -30,7 +30,7 @@ export function useRoom() {
     // In order, so one failed save is offered again by the next poll.
     void (async () => {
       for (const replay of next.replays) {
-        await recordReplay(replay);
+        await recordReplay(replay, next.me);
         if (current.current?.id === next.id) saved.current = Math.max(saved.current, replay.round);
       }
     })().catch(() => console.warn("Could not save Impostor history."));

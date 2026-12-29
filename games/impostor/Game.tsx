@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { GameHelp } from "@/components/game-help/GameHelp";
 import { useGameBar } from "@/components/hub/useGameBar";
-import { useWakeLock } from "./device";
+import { unlockAudio, useWakeLock } from "./device";
 import { deal, MAX, MIN, type Move, play } from "./engine";
 import Home from "./Home";
 import Play from "./Play";
@@ -30,14 +30,15 @@ export default function Game() {
       // The browser focuses the button at the end, which would skip the rules.
       help.current?.scrollTo(0, 0);
     },
-    settings: save
-      ? () => {
-          setPlaying(false);
-          setOptions(true);
-          // The options are on the menu, which may not be on screen yet.
-          setTimeout(() => document.getElementById("impostor-options")?.scrollIntoView(), 50);
-        }
-      : undefined,
+    settings:
+      save && (!save.round || save.round.phase === "result")
+        ? () => {
+            setPlaying(false);
+            setOptions(true);
+            // The options are on the menu, which may not be on screen yet.
+            setTimeout(() => document.getElementById("impostor-options")?.scrollIntoView(), 50);
+          }
+        : undefined,
   });
 
   const start = () => {
@@ -73,7 +74,10 @@ export default function Game() {
           update={update}
           offline={offline}
           start={start}
-          resume={() => setPlaying(true)}
+          resume={() => {
+            if (save.round?.timer.endsAt != null) unlockAudio();
+            setPlaying(true);
+          }}
           options={options}
           onOptions={setOptions}
         />

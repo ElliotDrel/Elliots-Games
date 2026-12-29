@@ -11,6 +11,7 @@ import {
   PROMPT_MAX,
   type Round,
   type Save,
+  tally,
   TIMERS,
 } from "./engine";
 
@@ -79,9 +80,15 @@ function round(r: Round) {
   check(r.phase !== "ready" || r.mode === "question");
   check(r.phase !== "vote" || r.vote === "point");
   check(!["ballot", "sealed"].includes(r.phase) || r.vote === "ballot");
-  if (r.phase === "guess" || r.phase === "judge")
-    check(r.mode === "word" && r.impostors.every((s) => r.accused.includes(s)));
+  if (decided && r.vote === "ballot") {
+    const expected = tally(r.ballots, n, k);
+    check(expected.length === r.accused.length && expected.every((s) => r.accused.includes(s)));
+  }
+  const caught = r.impostors.every((s) => r.accused.includes(s));
+  if (r.phase === "guess" || r.phase === "judge") check(r.mode === "word" && caught);
   check(r.phase === "result" ? ["Crew", "Impostors"].includes(r.winner ?? "") : r.winner === null);
+  if (r.winner === "Crew") check(caught);
+  if (r.mode === "question" && r.phase === "result" && caught) check(r.winner === "Crew");
   check(Array.isArray(r.events) && r.events.length > 0);
   for (const e of r.events)
     check(

@@ -32,20 +32,32 @@ export function useWakeLock(enabled: boolean) {
   useEffect(() => {
     if (!enabled || !navigator.wakeLock) return;
     let done = false;
+    let requesting = false;
     let lock: WakeLockSentinel | undefined;
+    let retry: number | undefined;
     const acquire = async () => {
-      if (document.hidden || (lock && !lock.released)) return;
+      if (done || requesting || document.hidden || (lock && !lock.released)) return;
+      requesting = true;
       try {
         lock = await navigator.wakeLock.request("screen");
         if (done) await lock.release();
+        else lock.addEventListener("release", released, { once: true });
       } catch {
         // Low power mode can refuse.
+      } finally {
+        requesting = false;
       }
+    };
+    const released = () => {
+      // Avoid a tight loop when the OS immediately revokes a new lock.
+      if (!done && !document.hidden) retry = window.setTimeout(acquire, 1000);
     };
     void acquire();
     document.addEventListener("visibilitychange", acquire);
     return () => {
       done = true;
+      window.clearTimeout(retry);
+      lock?.removeEventListener("release", released);
       document.removeEventListener("visibilitychange", acquire);
       void lock?.release().catch(() => {});
     };

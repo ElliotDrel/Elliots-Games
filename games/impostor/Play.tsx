@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { alarm, unlockAudio, useConceal } from "./device";
 import {
   ANSWER_MAX,
@@ -101,19 +101,21 @@ function Deal({ round, move }: Step) {
 function Timer({ round, move }: Step) {
   const { endsAt } = round.timer;
   const [now, setNow] = useState(() => Date.now());
+  const announced = useRef<number | null>(null);
   useEffect(() => {
     if (endsAt === null) return;
-    let rang = endsAt <= Date.now();
     const tick = () => {
       setNow(Date.now());
-      if (rang || Date.now() < endsAt) return;
-      rang = true;
+      if (announced.current === endsAt || Date.now() < endsAt) return;
+      announced.current = endsAt;
+      // Persist zero with no running deadline so later resumes stay quiet.
+      move({ type: "timer", run: false });
       alarm();
     };
     tick();
     const interval = window.setInterval(tick, 250);
     return () => window.clearInterval(interval);
-  }, [endsAt]);
+  }, [endsAt, move]);
   const left = secondsLeft(round, now);
   const running = endsAt !== null && left > 0;
   return (

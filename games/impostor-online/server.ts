@@ -55,6 +55,17 @@ async function open(db: SupabaseClient, token: string, name: string, defer: Defe
       const existing = await db.from(table).select().eq("id", id).maybeSingle<Row>();
       if (existing.error) throw existing.error;
       if (!existing.data) continue;
+      if (Date.now() - Date.parse(existing.data.updated_at) > ttl) {
+        // A competing retry may already have replaced this row. Only remove
+        // the expired copy belonging to this create request.
+        const { error } = await db
+          .from(table)
+          .delete()
+          .eq("id", id)
+          .lt("updated_at", new Date(Date.now() - ttl).toISOString());
+        if (error) throw error;
+        continue;
+      }
       if (existing.data.state.game.seats.some((s) => s.id === me))
         return respond(existing.data, me, 0);
       return fail("That room has closed. Start a new one.", 410);

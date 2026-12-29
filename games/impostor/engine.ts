@@ -288,11 +288,10 @@ export function advance(round: Round, move: Move, now = Date.now()): Round {
           phase: round.vote === "point" ? "vote" : "ballot",
           timer: { left: secondsLeft(round, now), endsAt: null },
         };
-      if (phase === "sealed")
-        return accuse(tally(round.ballots, players.length, impostors.length), [
-          "Secret vote",
-          round.ballots.map((votes, seat) => `${name(seat)}: ${names(votes)}`).join("; "),
-        ]);
+      if (phase === "sealed") {
+        const accused = tally(round.ballots, players.length, impostors.length);
+        return accuse(accused, ["Secret vote", `Accused ${names(accused)}`]);
+      }
       if (phase === "guess") return { ...round, phase: "judge" };
       return round;
   }
@@ -337,7 +336,15 @@ export function completedMatch(round: Round): Match | undefined {
         score: points(round, seat),
       };
     }),
-    events: round.events,
+    // Older saves can contain individual ballots in the vote event.
+    events: round.events.map((event) =>
+      event.label === "Secret vote"
+        ? {
+            ...event,
+            detail: `Accused ${round.accused.map((s) => round.players[s].name).join(", ") || "nobody"}`,
+          }
+        : event,
+    ),
   };
 }
 
