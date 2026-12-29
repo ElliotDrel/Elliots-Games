@@ -228,7 +228,7 @@
   gap: 6px;
   font-weight: var(--strong);
 }
-.hub input:not([type="range"], [type="checkbox"]),
+.hub input:not([type="range"], [type="checkbox"], [type="radio"]),
 .hub select {
   width: 100%;
   min-width: 0;

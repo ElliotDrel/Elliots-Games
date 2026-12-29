@@ -109,12 +109,19 @@ export default function Wizard() {
     }
   }
 
-  // Copies before leaving, because these sites don't all accept a prompt in their address.
+  // Reserve a tab during the tap, before the clipboard permission prompt can
+  // consume the browser's user activation. Only navigate after copying succeeds.
   async function open(event: MouseEvent, app: App) {
     event.preventDefault();
-    const copied = await copy();
+    const copying = copy();
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    const copied = await copying;
+    if (tab && !tab.closed) {
+      if (copied) tab.location.replace(app.url);
+      else tab.close();
+    }
     setHandoff({ copied, app });
-    if (copied) window.open(app.url, "_blank", "noopener");
   }
 
   const prompt = step === lastStep ? gamePrompt(idea) : "";

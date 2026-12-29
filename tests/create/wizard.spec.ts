@@ -82,6 +82,7 @@ test("opening an AI app copies the prompt first and never puts it in the address
     await page.getByRole("link", { name, exact: true }).click();
     const tab = await opened;
     await tab.waitForURL(url);
+    expect(await tab.evaluate(() => window.opener)).toBeNull();
     await tab.close();
     await expect(page.getByRole("status")).toContainText(`Paste it into ${name}`);
     await expect(page.locator("html")).toHaveAttribute(
@@ -89,6 +90,33 @@ test("opening an AI app copies the prompt first and never puts it in the address
       await promptBox(page).inputValue(),
     );
   }
+});
+
+test("a slow clipboard reserves a tab and a blocked popup leaves a direct link", async ({
+  page,
+}) => {
+  await skipToPrompt(page);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: () =>
+          new Promise<void>((resolve) => {
+            document.addEventListener("allow-copy", () => resolve(), { once: true });
+          }),
+      },
+    });
+    window.open = (url) => {
+      document.documentElement.dataset.requested = String(url);
+      return null;
+    };
+  });
+  await page.getByRole("link", { name: "Claude", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-requested", "about:blank");
+  await page.evaluate(() => document.dispatchEvent(new Event("allow-copy")));
+  await expect(page.getByRole("link", { name: "open Claude" })).toHaveAttribute(
+    "href",
+    "https://claude.ai/new",
+  );
 });
 
 test("a blocked clipboard selects the prompt and keeps the player here", async ({
@@ -103,7 +131,7 @@ test("a blocked clipboard selects the prompt and keeps the player here", async (
     "href",
     "https://claude.ai/new",
   );
-  expect(context.pages()).toHaveLength(1);
+  await expect.poll(() => context.pages().length).toBe(1);
   const box = promptBox(page);
   expect(await box.evaluate((el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart)).toBe(
     (await box.inputValue()).length,
