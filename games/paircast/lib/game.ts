@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { deal, shuffle } from "./deck";
 import {
   defaults,
+  noticeMs,
   teams,
   type Action,
   type Away,
@@ -31,9 +32,6 @@ export type Game = Omit<
   board: (Tile & { kind: Kind })[];
   previous: string[];
 };
-
-// How long the server offers a notice to phones that ask.
-export const noticeMs = 10_000;
 
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message);

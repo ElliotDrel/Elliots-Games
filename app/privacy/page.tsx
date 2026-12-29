@@ -55,8 +55,9 @@ export default function Page() {
               If you opt in to screen alerts, during clues or guesses the room can briefly show your
               name when the game leaves your screen for at least eight seconds. You can turn this
               off at any time. Paircast can’t tell why you left or which app you opened. The room
-              stores your choice and a timestamp. Alerts disappear after ten seconds. The next room
-              change clears expired alerts. They never enter your game history.
+              stores your choice and a timestamp. The room shares an alert for up to ten seconds.
+              Each screen dismisses it after six seconds in view, or you can dismiss it sooner.
+              The next room change clears expired alerts. They never enter your game history.
             </p>
             <p>
               Players’ phones also save the finished game in their own browsers. If a player is

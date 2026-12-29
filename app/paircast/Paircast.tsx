@@ -304,7 +304,7 @@ export default function Page({
 
   // Each turn starts over, so an absence can never carry into the next one.
   const watched = watching(room, connected);
-  const turn = `${room?.phase}:${room?.round}`;
+  const turn = `${room?.me}:${room?.phase}:${room?.round}`;
   // biome-ignore lint/correctness/useExhaustiveDependencies: A new turn must discard any absence still being timed.
   useEffect(() => {
     if (!id || !watched) return;
@@ -313,11 +313,12 @@ export default function Page({
     if (!base) return;
     // Sent once, quietly. The server drops it if the turn has moved on, and
     // a failed send is never retried because it would arrive late.
-    return watchFocus(id, () => {
-      if (seat.current === token)
-        void request(token, base.code, undefined, base, { type: "away" });
+    return watchFocus(id, base.me, async () => {
+      if (seat.current !== token) return;
+      const result = await request(token, base.code, undefined, base, { type: "away" });
+      if (seat.current === token && result.room && !result.error) accept(result.room);
     });
-  }, [id, watched, turn]);
+  }, [id, watched, turn, accept]);
 
   const deadline = room?.deadline;
   useEffect(() => {
@@ -346,7 +347,7 @@ export default function Page({
       {/* An invitation may be restoring a seat, so wait before showing help. */}
       {!shown && !(loading && invited) && (
         <>
-          {loading && <div style={{ minHeight: "100dvh" }} />}
+          {loading && <div style={{ minHeight: "var(--paircast-height)" }} />}
           {help}
         </>
       )}

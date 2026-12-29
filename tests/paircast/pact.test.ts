@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test, { type TestContext } from "node:test";
 import { POST } from "@/app/api/room/route";
-import { act, create, join, noticeMs, view, type Game } from "@/games/paircast/lib/game";
-import { teams, type Action } from "@/games/paircast/lib/types";
+import { act, create, join, view, type Game } from "@/games/paircast/lib/game";
+import { noticeMs, teams, type Action } from "@/games/paircast/lib/types";
 
 const at = 1_000_000;
 
@@ -113,7 +113,7 @@ test("nothing about the agreement enters the log, history or replay", () => {
 });
 
 /* The real room route over one row held in memory, with no network. */
-function room(t: TestContext, now: number) {
+function room(t: TestContext, now: number, conflict = false) {
   const id = "11111111-1111-4111-8111-111111111111";
   const token = (n: number) => String(n).repeat(64);
   const seat = (n: number) =>
@@ -137,8 +137,15 @@ function room(t: TestContext, now: number) {
   t.after(() => {
     process.env = env;
   });
-  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     if (init.method === "PATCH") {
+      if (conflict) {
+        conflict = false;
+        act(row.state.game, seat(4), { type: "pact", on: true }, now);
+        row.version++;
+      }
+      if (new URL(url).searchParams.get("version") !== `eq.${row.version}`)
+        return Response.json([]);
       row.state = JSON.parse(String(init.body)).state;
       row.version++;
     }
@@ -164,10 +171,22 @@ test("the route drops reports from an earlier turn", async (t) => {
   assert.equal(row.version, 7);
   assert.equal((await post(4, 7, { type: "away" })).status, 400);
   assert.equal(row.version, 7);
-  // A teammate's move in the same turn doesn't make the report stale.
-  const live = await post(3, 6, { type: "away" });
-  assert.equal(live.body.room.away[0].id, seat(3));
+  // A teammate's clue in the same turn doesn't make the report stale.
+  const clue = await post(1, 7, { type: "clue", count: 1, text: "" });
+  assert.equal(clue.body.error, undefined);
   assert.equal(row.version, 8);
+  const live = await post(3, 7, { type: "away" });
+  assert.equal(live.body.room.away[0].id, seat(3));
+  assert.equal(row.version, 9);
+});
+
+test("a concurrent opt-in survives a retried report without duplicate alerts", async (t) => {
+  const { row, post, seat } = room(t, Date.now(), true);
+  const live = await post(3, 7, { type: "away" });
+  assert.equal(live.status, 200);
+  assert.deepEqual(live.body.room.away.map(({ id }: { id: string }) => id), [seat(3)]);
+  assert.ok(row.state.game.pact?.includes(seat(4)));
+  assert.equal(row.version, 9);
 });
 
 test("opting out works after the turn moves on or runs out of time", async (t) => {

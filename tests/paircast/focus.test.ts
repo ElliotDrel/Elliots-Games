@@ -13,6 +13,7 @@ async function phone(t: TestContext, { lock = true, wake = true } = {}) {
   const win = new EventTarget();
   const sentinels: EventTarget[] = [];
   const sent: string[] = [];
+  const channels: string[] = [];
   let tab: { onmessage?: (e: { data: string }) => void } | undefined;
   const wakeLock = {
     request: async () => {
@@ -28,7 +29,8 @@ async function phone(t: TestContext, { lock = true, wake = true } = {}) {
     navigator: wake ? { wakeLock } : {},
     BroadcastChannel: class {
       onmessage?: (e: { data: string }) => void;
-      constructor() {
+      constructor(name: string) {
+        channels.push(name);
         tab = this;
       }
       postMessage(data: string) {
@@ -49,11 +51,12 @@ async function phone(t: TestContext, { lock = true, wake = true } = {}) {
     for (let i = 0; i < 5; i++) await Promise.resolve();
   };
   let reports = 0;
-  stop = watchFocus("room", () => reports++);
+  stop = watchFocus("room", "red", () => reports++);
   await settle();
   return {
     stop,
     sent,
+    channels,
     reports: () => reports,
     async hidden(hidden: boolean) {
       doc.hidden = hidden;
@@ -147,6 +150,13 @@ test("uncertain absences are dropped", async (t) => {
   });
 });
 
+test("only tabs with the same room and seat can silence a report", async (t) => {
+  const p = await phone(t);
+  for (const seat of ["blue", "red"]) watchFocus("room", seat, () => {})();
+  assert.notEqual(p.channels[0], p.channels[1]);
+  assert.equal(p.channels[0], p.channels[2]);
+});
+
 test("a visible tab answers for its seat and a hidden one stays quiet", async (t) => {
   const p = await phone(t);
   p.sent.length = 0;
@@ -182,6 +192,8 @@ test("a suspended page reports on return unless the news is stale", async (t) =>
   for (const [away, expected] of [
     [graceMs - 1000, 0],
     [graceMs + 1000, 1],
+    [staleMs, 1],
+    [staleMs + 1, 0],
     [staleMs + 1000, 0],
   ]) {
     await t.test(`${away} ms`, async (t) => {

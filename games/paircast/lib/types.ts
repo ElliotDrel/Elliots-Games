@@ -38,7 +38,8 @@ export type Replay = {
   }[];
   events: { at: number; label: string; detail?: string }[];
 };
-export type Away = { id: string; at: number };
+export const noticeMs = 10_000;
+export type Away = { id: string; at: number; expiresOnDevice?: number };
 export type View = {
   replay?: Replay;
   code: string;

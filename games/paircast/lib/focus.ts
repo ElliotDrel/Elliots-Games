@@ -26,11 +26,11 @@ export function watching(room: View | null, connected: boolean) {
  * - the same seat is open and visible in another tab
  * - the clock ran backwards or the absence is too old
  */
-export function watchFocus(roomId: string, report: () => void) {
+export function watchFocus(roomId: string, seatId: string, report: () => void) {
   // Without these the page can't rule out an idle lock or a second tab.
   if (!navigator.wakeLock || typeof BroadcastChannel === "undefined")
     return () => {};
-  const tabs = new BroadcastChannel(`paircast:focus:${roomId}`);
+  const tabs = new BroadcastChannel(`paircast:focus:${roomId}:${seatId}`);
   let active = true;
   let awake = false;
   let unloading = false;
@@ -43,9 +43,9 @@ export function watchFocus(roomId: string, report: () => void) {
     hiddenAt = null;
   }
 
-  function finish() {
+  function finish(endedAt = Date.now()) {
     if (hiddenAt === null) return;
-    const gone = Date.now() - hiddenAt;
+    const gone = endedAt - hiddenAt;
     cancel();
     // Timers and the wall clock can disagree by a few milliseconds.
     if (gone >= graceMs - 50 && gone <= staleMs) report();
@@ -82,8 +82,9 @@ export function watchFocus(roomId: string, report: () => void) {
     if (hiddenAt !== null) {
       clearTimeout(timer);
       // Judge the absence by when it ended, not by when the settle timer runs.
-      if (Date.now() - hiddenAt < graceMs) cancel();
-      else timer = setTimeout(finish, settleMs);
+      const returnedAt = Date.now();
+      if (returnedAt - hiddenAt < graceMs) cancel();
+      else timer = setTimeout(() => finish(returnedAt), settleMs);
     }
     void keepAwake();
   }

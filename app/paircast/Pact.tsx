@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Controls, View } from "@/games/paircast/lib/types";
 import status from "./status.module.css";
 
@@ -45,13 +45,28 @@ export function AwayNotice({ view, covered }: { view: View | null; covered: bool
   const [closed, setClosed] = useState<string[]>([]);
   const next = view?.away.find(({ id, at }) => !closed.includes(`${id}:${at}`));
   const key = next ? `${next.id}:${next.at}` : "";
+  const expires = next?.expiresOnDevice;
+  const display = useRef({ key: "", left: showMs });
   const name = view?.seats.find((seat) => seat.id === next?.id)?.name;
 
   useEffect(() => {
     if (!key) return;
-    const timer = setTimeout(() => setClosed((all) => [...all, key]), showMs);
-    return () => clearTimeout(timer);
-  }, [key]);
+    // An error hides the note. Only count visible time toward dismissal,
+    // but never let an old note resurface after the room stops offering it.
+    if (display.current.key !== key) display.current = { key, left: showMs };
+    const clock = display.current;
+    const start = performance.now();
+    const remaining = expires === undefined ? Infinity : expires - Date.now();
+    if (covered && !Number.isFinite(remaining)) return;
+    const timer = setTimeout(
+      () => setClosed((all) => [...all, key]),
+      covered ? remaining : Math.min(remaining, clock.left),
+    );
+    return () => {
+      clearTimeout(timer);
+      if (!covered) clock.left -= performance.now() - start;
+    };
+  }, [key, covered, expires]);
 
   // The live region stays mounted so screen readers announce each new note.
   return (

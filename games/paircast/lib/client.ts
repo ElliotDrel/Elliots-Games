@@ -1,5 +1,5 @@
 import { storageKey } from "@/lib/hub/scope";
-import type { Action, View } from "./types";
+import { noticeMs, type Action, type View } from "./types";
 
 export type Reply = {
   room?: View;
@@ -59,8 +59,12 @@ export async function request(
     });
     const result = await r.json();
     // Project the server's time remaining onto this phone's clock.
-    if (result.room?.deadline)
-      result.room.deadline = Date.now() + result.room.deadline - result.now;
+    if (result.room) {
+      const offset = Date.now() - result.now;
+      if (result.room.deadline) result.room.deadline += offset;
+      for (const note of result.room.away ?? [])
+        note.expiresOnDevice = note.at + noticeMs + offset;
+    }
     return { ...result, status: r.status };
   } catch {
     return {
