@@ -20,7 +20,7 @@ export default function AwardScreen({ state, card, dispatch }: Props) {
 	const topic = timed && state.pick !== null ? card[state.pick] : `${card[0]} / ${card[1]}`;
 
 	return (
-		<main className="app award">
+		<main className="app award" data-live-round="">
 			<TopBar state={state} dispatch={dispatch} title={`Card ${group.pos + 1}`} />
 
 			<div className="award__head">

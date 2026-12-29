@@ -2,7 +2,7 @@
 
 import type { Dispatch } from "react";
 import { enterFullscreen } from "@/games/manic-minute/game/device";
-import { unlockAudio } from "@/games/manic-minute/game/sound";
+import { playCue } from "@/games/manic-minute/game/sound";
 import { type Action, activeGroup, type Card, type State } from "@/games/manic-minute/game/state";
 import Icon from "./Icon";
 import TopBar from "./TopBar";
@@ -16,7 +16,7 @@ export default function CardScreen({ state, card, dispatch }: Props) {
 	const hasPlayers = group.players.length > 0;
 
 	return (
-		<main className="app play">
+		<main className="app play" data-live-round="">
 			<TopBar state={state} dispatch={dispatch} title={`Card ${group.pos + 1}`} />
 
 			<p className="prompt">{timed ? "Pick your topic" : "Pick a topic and talk for a minute"}</p>
@@ -36,7 +36,7 @@ export default function CardScreen({ state, card, dispatch }: Props) {
 						className="btn btn--primary btn--xl"
 						disabled={state.pick === null}
 						onClick={() => {
-							unlockAudio();
+							playCue(state.soundPreset, "start");
 							enterFullscreen();
 							dispatch({ type: "start" });
 						}}

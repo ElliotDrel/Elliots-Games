@@ -1,10 +1,12 @@
 "use client";
 
 import { type ReactNode, useEffect, useReducer, useState } from "react";
+import { useGameBar } from "@/components/hub/useGameBar";
 import { exitFullscreen, useWakeLock } from "@/games/manic-minute/game/device";
 import {
 	activeGroup,
 	currentCard,
+	EXTRAS_KEY,
 	initialState,
 	reducer,
 	type SaveStatus,
@@ -49,7 +51,7 @@ export default function Game({ about }: { about: ReactNode }) {
 		};
 		void persist();
 		const changed = (event: StorageEvent) => {
-			if (event.key === STORAGE_KEY || event.key === null) void persist();
+			if (event.key === STORAGE_KEY || event.key === EXTRAS_KEY || event.key === null) void persist();
 		};
 		window.addEventListener("storage", changed);
 		return () => {
@@ -58,6 +60,16 @@ export default function Game({ about }: { about: ReactNode }) {
 		};
 	}, [state]);
 	useWakeLock(inGame);
+	useGameBar({
+		help: () => dispatch({ type: "rules" }),
+		settings: inGame
+			? undefined
+			: () => {
+					const sounds = document.getElementById("sound-settings");
+					sounds?.scrollIntoView({ block: "center" });
+					sounds?.focus({ preventScroll: true });
+				},
+	});
 
 	// The phone's back gesture returns to the home screen instead of leaving the site.
 	useEffect(() => {
