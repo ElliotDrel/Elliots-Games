@@ -38,8 +38,8 @@ export default function Page() {
 	const undecided = phase === "win" && !session?.final;
 	const view = path === "/game" ? phase : path === "/deal" ? session?.index : path;
 	// Make the winner final. Saving the state again afterwards retires a deal that was kept as a backup.
-	const settle = useCallback(async () => {
-		const saving = finishVictory();
+	const settle = useCallback(async (leaving = false) => {
+		const saving = finishVictory(leaving);
 		save((current) =>
 			current?.session?.progress.startsWith("win:")
 				? { ...current, session: { ...current.session, final: true } }
@@ -110,7 +110,7 @@ export default function Page() {
 			void settle();
 			return;
 		}
-		const leaving = () => void settle();
+		const leaving = () => void settle(true);
 		// The next page reads history as it opens, so let the save land first.
 		const follow = (event: MouseEvent) => {
 			const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[href]");

@@ -26,7 +26,7 @@ export function storageKey(base: string, scope: "group" | "account" = "group") {
   return scopedKey(base, user, group);
 }
 
-function scopedKey(base: string, user: string, group: string | null) {
+export function scopedKey(base: string, user: string, group: string | null) {
   return group || user ? `${base}:${JSON.stringify([user, group])}` : base;
 }
 

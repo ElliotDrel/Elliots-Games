@@ -1,5 +1,34 @@
-import { type Match, validMatch } from "./model";
-import { storageKey } from "./scope";
+import { isUuid, type Match, validMatch } from "./model";
+import { scopedKey, storageKey } from "./scope";
+
+// A hard navigation can stop the old document before IndexedDB commits or
+// before it clears the backup. Pass only the final result's address to the
+// next page in this tab. Other tabs can still be editing their own winners.
+const leaving = "games:leaving-mafia";
+export function handOffVictory(id: string) {
+  try {
+    const group = new URLSearchParams(location.search).get("group");
+    sessionStorage.setItem(leaving, JSON.stringify({ id, group }));
+  } catch {
+    // The original group can still retry its local backup on the next visit.
+  }
+}
+
+export function resumeVictory(user: string | null, save: (match: Match, group: string | null) => Promise<void>) {
+  try {
+    const raw = sessionStorage.getItem(leaving);
+    if (!raw) return;
+    sessionStorage.removeItem(leaving);
+    const { id, group } = JSON.parse(raw);
+    if (!isUuid(id) || (group !== null && !isUuid(group))) return;
+    const key = scopedKey("mafia-pending-v1", user ?? "", group) + "/" + id;
+    const match = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (!validMatch(match) || match.id !== id || match.game !== "mafia") return;
+    void save(match, group).then(() => localStorage.removeItem(key)).catch(() => {});
+  } catch {
+    // Leave the scoped backup alone if storage is unavailable or corrupted.
+  }
+}
 
 // A rematch can replace the game's own save before IndexedDB accepts the
 // previous result. Keep each *completed* replay separately in its own scope.

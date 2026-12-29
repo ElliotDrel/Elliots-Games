@@ -21,7 +21,7 @@ import {
   validMatch,
   withRoster,
 } from "./model";
-import { retryResults, stageResult } from "./backup";
+import { resumeVictory, retryResults, stageResult } from "./backup";
 import { cachedAccountId, gameAccount } from "./scope";
 import { consumeReturn, signInCallback } from "./return";
 import { transact } from "./storage";
@@ -198,6 +198,8 @@ export function startHub() {
       });
     } else identity(null);
     await changing;
+    const owner = state.userId;
+    resumeVictory(owner, (match, group) => saveMatch(match, group, owner));
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
@@ -354,6 +356,10 @@ export async function selectedPlayers() {
   return group?.players.map(({ id, name }) => ({ id, name })) ?? [];
 }
 export async function recordMatch(match: Match) {
+  return saveMatch(match, new URLSearchParams(location.search).get("group"));
+}
+
+async function saveMatch(match: Match, target: string | null, owner?: string | null) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
     match = replayData(match);
@@ -362,8 +368,8 @@ export async function recordMatch(match: Match) {
     const release = match.game === "mafia" ? undefined : stageResult(match);
     let saved = false;
     let missingGroup = false;
-    const target = new URLSearchParams(location.search).get("group");
     await local((s) => {
+      if (owner !== undefined && owner !== state.userId) throw new Error("Account changed.");
       if (s.sessions.some((r) => r.id === match.id) || s.moved?.includes(match.id)) return;
       const group = s.groups.find((g) => g.id === target);
       const groupId = group?.id ?? null;
@@ -380,7 +386,7 @@ export async function recordMatch(match: Match) {
       saved = true;
     });
     release?.();
-    if (saved)
+    if (saved && owner === undefined)
       update({
         lastSaved: match.id,
         issue: null,
