@@ -1,15 +1,12 @@
-import { constants, cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { constants, cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 
 // Next also writes tsconfig, next-env.d.ts and dev locks. Isolate the whole
 // project, including uncommitted source. Turbopack requires dependencies inside
 // its root, so use copy-on-write where available instead of a symlink.
-export function enterWorkspace({ built = false } = {}) {
+export function enterWorkspace() {
   const root = process.cwd();
-  if (built && !existsSync(".next/BUILD_ID")) {
-    throw new Error("Run npm run build first, or npm run test:verify for an isolated build.");
-  }
   const dir = mkdtempSync(join(tmpdir(), "games-test-"));
   process.once("exit", () => {
     process.chdir(root);
@@ -24,7 +21,6 @@ export function enterWorkspace({ built = false } = {}) {
     mode: constants.COPYFILE_FICLONE,
     filter(path) {
       const [name, child] = relative(root, path).split(sep);
-      if (name === ".next") return built && !["cache", "dev"].includes(child);
       if (name.startsWith(".") || name.endsWith(".tsbuildinfo")) return false;
       if (["test-results", "playwright-report", "coverage", "next-env.d.ts"].includes(name))
         return false;

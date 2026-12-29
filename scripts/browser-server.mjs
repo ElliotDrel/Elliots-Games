@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -7,8 +8,15 @@ import { enterWorkspace } from "./browser-workspace.mjs";
 
 const suite = process.argv[2];
 const dev = suite !== "e2e";
-enterWorkspace({ built: !dev });
+enterWorkspace();
 process.env.NODE_ENV = dev ? "development" : "production";
+// Next inlines public settings into the browser bundle. Never serve a
+// developer's existing build, even after clearing the server environment.
+if (!dev) {
+  execFileSync(process.execPath, [resolve("node_modules/next/dist/bin/next"), "build"], {
+    stdio: "inherit",
+  });
+}
 
 // Bind once and keep the socket. Probing for a free port and handing it to
 // next dev would let a concurrent suite claim it in between.
