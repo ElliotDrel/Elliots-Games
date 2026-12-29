@@ -822,6 +822,24 @@ function readSaved() {
 
 const damagedCopies = (storage) => [...storage].filter(([key]) => key.startsWith("manic-minute:damaged:"));
 
+test("a partial extras list keeps the surviving group deck and backs up the original", async () => {
+	const first = await savedMixedGame();
+	const next = reducer(first, { type: "addGroup", id: "second", name: "Second" });
+	assert.equal(await save(next), "saved");
+	const extras = JSON.parse(localStorage.getItem(EXTRAS_KEY));
+	const partial = JSON.stringify({ ...extras, decks: extras.decks.slice(0, 1) });
+	const storage = openStorage([
+		[STORAGE_KEY, localStorage.getItem(STORAGE_KEY)],
+		[EXTRAS_KEY, partial],
+	]);
+	const restored = reducer(initialState, { type: "hydrate" });
+	assert.equal(await save(restored), "saved");
+	assert.deepEqual(damagedCopies(storage).map(([, text]) => text), [partial]);
+	const decks = JSON.parse(localStorage.getItem(EXTRAS_KEY)).decks;
+	assert.equal(decks.length, 2);
+	assert.deepEqual(decks[0], extras.decks[0]);
+});
+
 test("damaged extras keep what is valid and are copied once before being replaced", async () => {
 	const good = await savedMixedGame();
 	const v2 = localStorage.getItem(STORAGE_KEY);
@@ -845,6 +863,9 @@ test("damaged extras keep what is valid and are copied once before being replace
 			{ ...extras, decks: {} },
 			{ ...same, deck: undefined },
 		],
+		[{ ...extras, decks: [] }, { ...same, deck: undefined }],
+		[{ ...extras, decks: [{ ...deck, id: "another-group" }] }, { ...same, deck: undefined }],
+		[{ ...extras, decks: [{ ...deck, order: deck.order.slice(0, -1) }] }, { ...same, deck: undefined }],
 		[{ ...extras, decks: [null, deck] }, same],
 		[{ ...extras, decks: [{ ...deck, order: [...deck.order, 5, deck.order[0]] }] }, same],
 		[

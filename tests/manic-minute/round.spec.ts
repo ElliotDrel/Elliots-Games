@@ -45,6 +45,7 @@ for (const [width, height, side] of [
 		const before = await seconds(page);
 		await expect.poll(() => seconds(page)).toBeLessThan(before);
 		const bell = page.getByRole("button", { name: "Bell" });
+		await expect(page.getByRole("timer")).toBeInViewport({ ratio: 1 });
 		await expect(bell).toBeInViewport({ ratio: 1 });
 		if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/full-card-${width}.png` });
 

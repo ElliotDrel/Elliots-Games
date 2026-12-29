@@ -257,13 +257,14 @@ function readSnapshot(text: string | null, extras: Record<string, unknown> = {})
 	return group && { raw, groups: [group], intact: false };
 }
 
-function isIntactExtras(text: string | null): boolean {
+function isIntactExtras(text: string | null, groups: Group[]): boolean {
 	if (text === null) return true;
 	const { decks, recentCards, soundPreset } = parseRecord(text);
+	const ids = new Set(groups.map(({ id }) => id));
 	return (
 		Array.isArray(decks) &&
-		decks.every((deck) => isRecord(deck) && typeof deck.id === "string" && isIntactDeck(deck)) &&
-		new Set(decks.map(({ id }) => id)).size === decks.length &&
+		decks.length === ids.size &&
+		decks.every((deck) => isRecord(deck) && typeof deck.id === "string" && ids.delete(deck.id) && isIntactDeck(deck)) &&
 		Array.isArray(recentCards) &&
 		readRecent(recentCards).length === recentCards.length &&
 		isSoundPreset(soundPreset)
@@ -330,7 +331,7 @@ function load(): Saved {
 		snapshot = readSnapshot(lastSnapshot, extras);
 		damagedSnapshot = lastSnapshot !== null && !snapshot?.intact;
 		// Extras only make sense with their groups, so keep both when the groups are damaged.
-		damagedExtras = damagedSnapshot || !isIntactExtras(lastExtras);
+		damagedExtras = damagedSnapshot || !isIntactExtras(lastExtras, snapshot?.groups ?? []);
 		if (!snapshot) {
 			legacySnapshot = localStorage.getItem(LEGACY_STORAGE_KEY);
 			snapshot = readSnapshot(legacySnapshot);

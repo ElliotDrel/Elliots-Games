@@ -124,10 +124,10 @@ function recoverDeck(raw: unknown): Deck | null {
 	return readDeck({ order, pos: Math.max(0, order.indexOf(current as string)) });
 }
 
-/** Whether a saved full deck can be read without dropping anything. */
+/** Whether a saved full deck can be read without dropping or adding cards. */
 export function isIntactDeck(raw: { order?: unknown }): boolean {
 	const kept = new Set<unknown>(readDeck(raw)?.order);
-	return Array.isArray(raw.order) && raw.order.every((id) => kept.has(id)) && kept.size > 0;
+	return Array.isArray(raw.order) && kept.size > 0 && raw.order.length === kept.size && raw.order.every((id) => kept.has(id));
 }
 
 /** The deck as the first release reads it: its own cards by number, at the current or next one. */
