@@ -12,6 +12,7 @@ import {
   standings,
   validMatch,
 } from "../../lib/hub/model";
+import { moveProgress } from "../../lib/hub/guest";
 import { transact } from "../../lib/hub/storage";
 import { type Rpc, reconcile } from "../../lib/hub/sync";
 
@@ -36,23 +37,114 @@ function play(): Result {
   };
 }
 
-test("guest groups and complete timeline move once, account shelves stay separate", async () => {
+const add = (user: string, groups: string[], games: string[] = []) =>
+  transact(user, (account, guest) => moveProgress(guest, account, user, { groups, games }), true);
+
+test("only picked guest progress moves, once, and keeps the guest profile", async () => {
   const game = play();
+  const mine = play();
+  const theirs = play();
   const group = newGroup(" Friday ", ["Alex", "Ben"]);
+  const late = { id: crypto.randomUUID(), name: "Cal", userId: null };
   await transact(null, (s) => {
     enqueue(s, { kind: "create", group });
     enqueue(s, { kind: "save", result: game });
     enqueue(s, { kind: "assign", id: game.id, groupId: group.id });
+    enqueue(s, { kind: "player", groupId: group.id, player: late });
+    for (const result of [mine, theirs]) enqueue(s, { kind: "save", result });
   });
-  const [a, b] = await Promise.all(["a", "b"].map((id) => transact(id, undefined, true)));
-  assert.deepEqual(await transact(null), empty());
+  const before = await transact(null);
+  assert.ok(before.guestId);
+  // Reading an account, as sign-in does, claims nothing.
+  assert.deepEqual(await transact("a"), empty());
+  assert.deepEqual(await transact(null), before);
+
+  const [first, second] = await Promise.allSettled([
+    add("a", [group.id], [mine.id]),
+    add("b", [group.id], [mine.id]),
+  ]);
+  assert.equal(first.status, "fulfilled");
+  assert.equal(second.status, "rejected");
+  const a = await transact("a");
+  const b = await transact("b");
   assert.deepEqual(b, empty());
+  const left = await transact(null);
+  assert.equal(left.guestId, before.guestId);
+  assert.deepEqual(left.groups, []);
+  assert.deepEqual(left.sessions, [theirs]);
+  assert.deepEqual(left.pending, [{ kind: "save", result: theirs }]);
+  assert.deepEqual(new Set(left.moved), new Set([game.id, mine.id]));
   assert.equal(a.groups[0].name, "Friday");
-  assert.equal(a.sessions[0].groupId, group.id);
-  assert.equal(a.sessions[0].ownerId, "a");
-  assert.deepEqual(a.sessions[0].data.events, game.data.events);
+  // Names never link a roster player to the account that added the group.
+  assert.deepEqual(
+    a.groups[0].players.map((p) => [p.name, p.userId]),
+    [["Alex", null], ["Ben", null], ["Cal", null]],
+  );
+  assert.deepEqual(
+    a.sessions.map((s) => [s.id, s.groupId, s.ownerId]),
+    [[mine.id, null, "a"], [game.id, group.id, "a"]],
+  );
+  assert.deepEqual(a.sessions[1].data.events, game.data.events);
   assert.equal(a.pending.length, 3);
-  assert.deepEqual(await transact("a", undefined, true), a);
+});
+
+test("adding guest games to an existing account keeps its saves, survives failure and dedupes", async () => {
+  const user = "existing";
+  const old = play();
+  const game = play();
+  const group = newGroup("Friday", ["Alex"]);
+  const theirs = newGroup("Friday", ["Alex"]);
+  game.groupId = group.id;
+  await transact(user, (s) => {
+    enqueue(s, { kind: "create", group: theirs });
+    enqueue(s, { kind: "save", result: old });
+  });
+  await transact(null, (s) => {
+    Object.assign(s, empty());
+    enqueue(s, { kind: "create", group });
+    enqueue(s, { kind: "save", result: game });
+    // A retry left a guest copy of a game this account already has.
+    enqueue(s, { kind: "save", result: old });
+  });
+  const guest = await transact(null);
+  const account = await transact(user);
+  await assert.rejects(
+    transact(
+      user,
+      (a, g) => {
+        moveProgress(g, a, user, { groups: [group.id], games: [old.id] });
+        throw new Error("Account changed.");
+      },
+      true,
+    ),
+    /Account changed/,
+  );
+  assert.deepEqual(await transact(null), guest);
+  assert.deepEqual(await transact(user), account);
+
+  const saved = await add(user, [group.id], [old.id]);
+  // Same names, two groups: nothing merges by name.
+  assert.deepEqual(saved.groups.map((g) => g.id), [theirs.id, group.id]);
+  assert.deepEqual(saved.sessions.map((s) => s.id), [game.id, old.id]);
+  assert.equal(saved.pending.length, 4);
+  assert.deepEqual((await transact(null)).pending, []);
+
+  // Losing the response after the first upload repeats the same IDs, not new ones.
+  const sent: unknown[] = [];
+  let offline = true;
+  const call: Rpc = async (name, args) => {
+    assert.ok(!JSON.stringify(args).includes(guest.guestId as string));
+    if (name === "hub_snapshot") return { groups: saved.groups, sessions: saved.sessions };
+    sent.push(args.p_group && name === "hub_create_group" ? args.p_group : args.p_id);
+    if (offline && sent.length === 2) throw new Error("offline");
+  };
+  await assert.rejects(reconcile(user, call), /offline/);
+  assert.equal((await transact(user)).pending.length, 4);
+  offline = false;
+  const synced = await reconcile(user, call);
+  assert.deepEqual(sent, [theirs.id, old.id, theirs.id, old.id, group.id, game.id]);
+  assert.equal(synced.pending.length, 0);
+  assert.equal(synced.sessions.length, 2);
 });
 
 test("concurrent tabs don't overwrite one another, failed edits are atomic", async () => {

@@ -2,8 +2,10 @@ import { randomUUID } from "node:crypto";
 import { deal, shuffle } from "./deck";
 import {
   defaults,
+  noticeMs,
   teams,
   type Action,
+  type Away,
   type Kind,
   type Options,
   type Replay,
@@ -16,8 +18,12 @@ import {
 type PublicGame = Omit<View, "code" | "id" | "version" | "canTakeHost">;
 export type Game = Omit<
   PublicGame,
-  "me" | "reason" | "canStart" | "board" | "replay"
+  "me" | "reason" | "canStart" | "board" | "replay" | "pact" | "away"
 > & {
+  // Seats that opted in, and the notices on screen now. Both are absent until
+  // someone agrees, and neither ever enters the history or the replay.
+  pact?: string[];
+  away?: Away[];
   // Optional for rooms dealt by the standalone release. Never spread into a view.
   history?: Pick<Replay, "matchId" | "startedAt" | "events"> & {
     participants: Seat[];
@@ -107,6 +113,15 @@ export function join(g: Game, id: string, name: string) {
   if (!g.host) g.host = id;
 }
 
+const playing = (s: Seat) => s.role === "operator" || s.role === "player";
+
+function leavePact(g: Game, id: string) {
+  g.pact = g.pact?.filter((other) => other !== id);
+  if (!g.pact?.length) delete g.pact;
+  g.away = g.away?.filter((notice) => notice.id !== id);
+  if (!g.away?.length) delete g.away;
+}
+
 function seat(g: Game, id: string) {
   const result = g.seats.find((s) => s.id === id);
   check(result, "Seat not found.");
@@ -166,6 +181,7 @@ function remaining(g: Game, team: Team) {
 
 function timedPhase(g: Game, phase: "clues" | "picks", now: number) {
   g.phase = phase;
+  delete g.away;
   g.deadline = g.options.seconds ? now + 1000 * g.options.seconds : null;
 }
 
@@ -253,6 +269,7 @@ function resolve(g: Game, now: number) {
   });
   g.deadline = now + 10_000;
   g.phase = "reveal";
+  delete g.away;
   if (Math.max(red, blue) >= g.options.targets) {
     g.deadline = null;
     g.phase = "over";
@@ -278,7 +295,35 @@ export function act(g: Game, id: string, action: Action, now: number): void {
   const host = id === g.host;
   const idle = g.phase === "lobby" || g.phase === "over";
   const expired = g.deadline !== null && now >= g.deadline;
+  // Every write drops notices that have run their course.
+  g.away = g.away?.filter((notice) => now - notice.at < noticeMs);
+  if (!g.away?.length) delete g.away;
   switch (action.type) {
+    case "pact": {
+      check(typeof action.on === "boolean", "Invalid action.");
+      if (!action.on) {
+        leavePact(g, id);
+        return;
+      }
+      check(
+        me.role !== "table" && me.role !== "display",
+        "A shared device can’t agree for everyone who uses it.",
+      );
+      if (!g.pact?.includes(id)) g.pact = [...(g.pact ?? []), id];
+      return;
+    }
+    case "away": {
+      check(
+        !expired &&
+          (g.phase === "clues" || g.phase === "picks") &&
+          playing(me) &&
+          g.pact?.includes(id) &&
+          !g.away?.some((notice) => notice.id === id),
+        "Nothing to share now.",
+      );
+      g.away = [...(g.away ?? []), { id, at: now }];
+      return;
+    }
     case "replace": {
       check(host && !idle, "Only the host can replace someone during play.");
       const outgoing = seat(g, action.id);
@@ -291,6 +336,7 @@ export function act(g: Game, id: string, action: Action, now: number): void {
       );
       incoming.role = outgoing.role;
       incoming.team = outgoing.team;
+      if (incoming.role === "table") leavePact(g, incoming.id);
       if (g.history) {
         g.history.participants = g.history.participants.filter(
           (s) => s.id !== incoming.id,
@@ -302,6 +348,8 @@ export function act(g: Game, id: string, action: Action, now: number): void {
           detail: `${incoming.name} replaced ${outgoing.name} as ${incoming.team ?? ""} ${incoming.role}`,
         });
       }
+      g.away = g.away?.filter((notice) => notice.id !== outgoing.id);
+      if (!g.away?.length) delete g.away;
       outgoing.role = "spectator";
       outgoing.team = null;
       return;
@@ -317,12 +365,14 @@ export function act(g: Game, id: string, action: Action, now: number): void {
       );
       const target = action.type === "remove" ? seat(g, action.id) : me;
       g.seats.splice(g.seats.indexOf(target), 1);
+      leavePact(g, target.id);
       if (target.id === g.host) g.host = g.seats[0]?.id ?? "";
       return;
     }
     case "lobby":
       check(host, "Only the host can return to the lobby.");
       delete g.history;
+      delete g.away;
       Object.assign(g, roundState(), {
         phase: "lobby",
         deadline: null,
@@ -362,6 +412,8 @@ export function act(g: Game, id: string, action: Action, now: number): void {
         "That seat is taken.",
       );
       Object.assign(target, { role, team });
+      // Whoever holds a shared device next has not agreed to anything.
+      if (role === "table") leavePact(g, target.id);
       return;
     }
     case "randomize": {
@@ -490,7 +542,7 @@ export function act(g: Game, id: string, action: Action, now: number): void {
   }
 }
 
-export function view(g: Game, id: string): PublicGame {
+export function view(g: Game, id: string, now = Date.now()): PublicGame {
   const me = seat(g, id);
   const {
     host,
@@ -525,6 +577,11 @@ export function view(g: Game, id: string): PublicGame {
     log,
     winner,
     me: id,
+    pact: {
+      mine: !!g.pact?.includes(id),
+      players: seats.filter((s) => playing(s) && g.pact?.includes(s.id)).length,
+    },
+    away: (g.away ?? []).filter((notice) => now - notice.at < noticeMs),
     reason: problem,
     canStart: !problem && (g.phase === "lobby" || g.phase === "over"),
   });

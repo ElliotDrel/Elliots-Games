@@ -76,8 +76,9 @@ export default function SignIn({ title = "Sign in", why }: { title?: string; why
       <h2>{title}</h2>
       {why && <p>{why}</p>}
       <p>
-        <strong>Signing in syncs everything saved in this browser.</strong> All your guest groups and
-        finished games move into your account automatically, and so does everything you play next.
+        <strong>You choose which guest games to add.</strong> Your guest groups and finished games
+        stay in this browser until you pick them after signing in. New games you finish while signed
+        in sync automatically.
       </p>
       <a href="/privacy">Privacy</a>
       {sent ? (

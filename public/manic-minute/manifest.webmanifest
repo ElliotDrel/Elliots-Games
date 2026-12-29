@@ -1,0 +1,15 @@
+{
+  "name": "Manic Minute",
+  "short_name": "Manic Minute",
+  "description": "Talk for a minute while your friends try to catch you slipping up.",
+  "start_url": "/manic-minute",
+  "scope": "/manic-minute",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffe600",
+  "theme_color": "#ffe600",
+  "icons": [
+    { "src": "/manic-minute/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/manic-minute/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

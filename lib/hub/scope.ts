@@ -1,3 +1,4 @@
+import { localGames } from "../../games/local";
 import { gameNames, isUuid } from "./model";
 
 export function cachedAccountId() {
@@ -25,7 +26,7 @@ export function storageKey(base: string, scope: "group" | "account" = "group") {
   return scopedKey(base, user, group);
 }
 
-function scopedKey(base: string, user: string, group: string | null) {
+export function scopedKey(base: string, user: string, group: string | null) {
   return group || user ? `${base}:${JSON.stringify([user, group])}` : base;
 }
 
@@ -40,21 +41,23 @@ export function keepGroup(path: string) {
 // unfinished save. Never copy a live seat or replace an existing account save.
 export function resumeLocalGame(page: URL, user: string) {
   const game = page.pathname.split("/")[1];
-  if (user !== cachedAccountId()) return;
+  if (user !== cachedAccountId() || page.pathname.startsWith("/impostor/")) return;
   const group = page.searchParams.get("group");
   const bases =
     game === "manic-minute"
-      ? ["manic-minute:v2", "manic-minute:v1"]
+      ? ["manic-minute:pending", "manic-minute:extras", "manic-minute:v2", "manic-minute:v1"]
       : game === "mafia"
         ? ["mafia-v1"]
-        : game === "night-shift"
+        : game === "night-shift" || game === "impostor"
           ? [game]
-          : [];
+          : localGames.some((entry) => entry.game === game)
+            ? [`games:local:${game}`]
+            : [];
   const keys = bases.map((base) => ({
     guest: scopedKey(base, "", group),
     account: scopedKey(base, user, group),
   }));
-  // The game reads v1 when v2 is absent. Treat both as one save so a guest
+  // The game reads v1 when v2 is absent. Treat all keys as one save so a guest
   // never shadows an older account or brings a stale fallback back on sign-out.
   if (keys.some(({ account }) => localStorage.getItem(account) !== null)) return;
   const saves = keys.map(({ guest, account }) => ({
@@ -62,8 +65,17 @@ export function resumeLocalGame(page: URL, user: string) {
     account,
     save: localStorage.getItem(guest),
   }));
-  for (const { account, save } of saves) {
-    if (save !== null) localStorage.setItem(account, save);
+  const copied: string[] = [];
+  try {
+    for (const { account, save } of saves) {
+      if (save === null) continue;
+      localStorage.setItem(account, save);
+      copied.push(account);
+    }
+  } catch (error) {
+    // A quota failure must leave the guest copy usable and the next attempt unblocked.
+    for (const key of copied) localStorage.removeItem(key);
+    throw error;
   }
   for (const { guest, save } of saves) {
     if (save !== null && localStorage.getItem(guest) === save) localStorage.removeItem(guest);

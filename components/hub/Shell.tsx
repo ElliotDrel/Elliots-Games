@@ -2,8 +2,11 @@
 
 import { type ReactNode, Suspense } from "react";
 import { sync } from "@/lib/hub/bridge";
+import { hasProgress } from "@/lib/hub/guest";
 import { rememberPage } from "@/lib/hub/return";
 import { useHub } from "@/lib/hub/useHub";
+import GitHub from "./GitHub";
+import { repository } from "./links";
 import { useAction } from "./useAction";
 import "./fonts.css";
 import "./hub.css";
@@ -16,7 +19,7 @@ const links: [View, string][] = [
   ["settings", "Account"],
 ];
 
-function Body({ children }: { children: ReactNode }) {
+function Body({ view, children }: { view: View; children: ReactNode }) {
   const hub = useHub();
   const retry = useAction();
   return (
@@ -43,6 +46,14 @@ function Body({ children }: { children: ReactNode }) {
           {retry.error && retry.error !== hub.issue && <p>{retry.error}</p>}
         </div>
       )}
+      {view !== "settings" && hub.userId && hasProgress(hub.guest) && (
+        <p>
+          Some guest games in this browser aren’t in your account.{" "}
+          <a href="/settings" onClick={rememberPage}>
+            Choose what to add
+          </a>
+        </p>
+      )}
       {hub.ready
         ? children
         : !hub.issue && (
@@ -55,7 +66,7 @@ function Body({ children }: { children: ReactNode }) {
 }
 
 /** The site header. Leave out `view` on the homepage. */
-export function Top({ view }: { view?: View }) {
+export function Top({ view }: { view?: View | "games" }) {
   return (
     <header className="hub-top">
       <a className="hub-home" href="/" aria-current={view ? undefined : "page"}>
@@ -72,6 +83,9 @@ export function Top({ view }: { view?: View }) {
             {label}
           </a>
         ))}
+        <a className="hub-source" href={repository} aria-label="Source code on GitHub" title="Source code on GitHub">
+          <GitHub />
+        </a>
       </nav>
     </header>
   );
@@ -82,7 +96,7 @@ export default function Shell({ view, children }: { view: View; children: ReactN
     <div className="hub" data-view={view}>
       <Top view={view} />
       <main className="hub-main">
-        <Body>
+        <Body view={view}>
           <Suspense fallback={<p className="hub-loading">Loading your games…</p>}>
             {children}
           </Suspense>

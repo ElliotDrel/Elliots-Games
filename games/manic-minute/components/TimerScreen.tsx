@@ -1,14 +1,13 @@
 "use client";
 
-import { type Dispatch, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type Dispatch, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ROUND_SECONDS } from "@/games/manic-minute/config";
 import { vibrate } from "@/games/manic-minute/game/device";
-import { playBell, playBuzzer, playTick, unlockAudio } from "@/games/manic-minute/game/sound";
+import { playCue, unlockAudio } from "@/games/manic-minute/game/sound";
 import type { Action, Card, State } from "@/games/manic-minute/game/state";
 import { useCountdown } from "@/games/manic-minute/game/useCountdown";
 import { useTapGuard } from "@/games/manic-minute/game/useTapGuard";
 import Icon from "./Icon";
-import Sheet from "./Sheet";
 import TopicCard from "./TopicCard";
 
 type Props = { state: State; card: Card; dispatch: Dispatch<Action>; notice: ReactNode };
@@ -18,7 +17,16 @@ const DURATION = ROUND_SECONDS * 1000;
 export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 	const [bellRang, setBellRang] = useState(false);
 	const [cardOpen, setCardOpen] = useState(false);
-	const closeCard = useCallback(() => setCardOpen(false), []);
+	const previewId = useId();
+	const { soundPreset } = state;
+	useEffect(() => {
+		if (!cardOpen) return;
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key === "Escape") setCardOpen(false);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [cardOpen]);
 	// The tap that pressed Start must not ring the bell at 1:00.
 	const ringGuard = useTapGuard(400);
 	// The tap that rang the bell must not also hit Resume or Skip, which appear under it.
@@ -26,12 +34,12 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 	const finishTimer = useRef(0);
 
 	const onDone = useCallback(() => {
-		playBuzzer();
+		playCue(soundPreset, "finish");
 		dispatch({ type: "clock", label: "Time up", remaining: 0 });
 		vibrate([300, 100, 300]);
 		// Let the buzzer land before switching screens.
 		finishTimer.current = window.setTimeout(() => dispatch({ type: "finish" }), 900);
-	}, [dispatch]);
+	}, [dispatch, soundPreset]);
 	useEffect(() => () => window.clearTimeout(finishTimer.current), []);
 
 	const { status, remaining, pause, resume } = useCountdown(DURATION, onDone);
@@ -46,6 +54,7 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 			if (left !== null) {
 				dispatch({ type: "clock", label: "Paused", remaining: left });
 				setBellRang(false);
+				setCardOpen(false);
 				actionGuard.arm();
 			}
 		};
@@ -58,8 +67,8 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 	useEffect(() => {
 		if (status !== "running" || seconds === lastTick.current) return;
 		lastTick.current = seconds;
-		if (seconds <= 5 && seconds > 0) playTick(seconds <= 3);
-	}, [seconds, status]);
+		if (seconds <= 5 && seconds > 0) playCue(soundPreset, seconds <= 3 ? "urgent-tick" : "tick");
+	}, [seconds, status, soundPreset]);
 
 	const ring = () => {
 		if (!ringGuard.ready()) return;
@@ -68,13 +77,14 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 		dispatch({ type: "clock", label: "Bell", remaining: left });
 		actionGuard.arm();
 		setBellRang(true);
-		playBell();
+		setCardOpen(false);
+		playCue(soundPreset, "bell");
 		vibrate(120);
 	};
 
 	const guarded = (fn: () => void) => () => {
 		if (!actionGuard.ready()) return;
-		unlockAudio();
+		unlockAudio(soundPreset);
 		fn();
 	};
 
@@ -86,24 +96,34 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 		// biome-ignore lint/a11y/useKeyWithClickEvents: onClick only unlocks audio on a real gesture. Keyboard activation of any button inside also fires a bubbling click, so no key handler is needed.
 		<main
 			className="timer"
+			data-live-round=""
 			data-status={status}
+			data-card-open={cardOpen || undefined}
 			data-urgent={urgent || undefined}
 			// pointerdown rings instantly; the click that follows is a real user gesture, which
 			// iOS needs before it lets audio start or recover.
 			onPointerDown={ring}
-			onClick={unlockAudio}
+			onClick={() => unlockAudio(soundPreset)}
 		>
 			{notice}
 			<button
 				type="button"
 				className="timer__topic"
 				onPointerDown={(e) => e.stopPropagation()}
-				onClick={() => setCardOpen(true)}
+				aria-expanded={cardOpen}
+				aria-controls={cardOpen ? previewId : undefined}
+				onClick={() => setCardOpen(!cardOpen)}
 			>
 				<span className="timer__label">
-					Topic <Icon name="expand" size={14} />
+					{cardOpen ? (
+						"Close card"
+					) : (
+						<>
+							Topic <Icon name="expand" size={14} />
+						</>
+					)}
 				</span>
-				<span className="timer__topic-text">{topic}</span>
+				{!cardOpen && <span className="timer__topic-text">{topic}</span>}
 			</button>
 
 			{status === "paused" ? (
@@ -162,12 +182,19 @@ export default function TimerScreen({ state, card, dispatch, notice }: Props) {
 			)}
 
 			{cardOpen && (
-				<Sheet label="Card" tapToClose onClose={closeCard}>
+				// biome-ignore lint/a11y/useKeyWithClickEvents: Tapping the card is a pointer shortcut for the Bell button, which stays visible and works from the keyboard.
+				<section
+					id={previewId}
+					className="timer__preview"
+					aria-label="Full card"
+					// When the card has to scroll, wait for a real tap so dragging it doesn't ring the bell.
+					onPointerDown={(e) => {
+						if (e.currentTarget.scrollHeight > e.currentTarget.clientHeight) e.stopPropagation();
+					}}
+					onClick={ring}
+				>
 					<TopicCard card={card} pick={state.pick} full />
-					<button type="button" className="btn btn--secondary sheet__close">
-						Close
-					</button>
-				</Sheet>
+				</section>
 			)}
 		</main>
 	);

@@ -1,0 +1,590 @@
+/* The poster wall: every game takes over with its own art, colors and lettering. */
+.wall.wall {
+  --bg: #1b2350;
+  --ink: #fff;
+  --focus: #ffc22e;
+  --navy: #1b2350;
+  /* A game with no theme of its own uses these. */
+  --box: #1b2350;
+  --label: #fff;
+  --on: #1b2350;
+  --deep: #1b2350;
+  --tint: #dcebf3;
+  --art: #c9eee2;
+  --let: "Bowlby One", sans-serif;
+  --ls: 0.9;
+  padding: 0 env(safe-area-inset-right, 0px) max(20px, env(safe-area-inset-bottom))
+    env(safe-area-inset-left, 0px);
+  overflow-x: clip;
+  isolation: isolate;
+}
+.wall > header {
+  max-width: 1108px;
+  padding-inline: 14px;
+}
+.wall [data-g="manic-minute"] {
+  --box: #d63822;
+  --on: #b82613;
+  --deep: #8f1c0d;
+  --tint: #ffe3a3;
+  --art: #ffc22e;
+  --let: "Titan One", sans-serif;
+  --ls: 1;
+}
+.wall [data-g="mafia"] {
+  --box: #232a5c;
+  --label: #f6d9c4;
+  --on: #232a5c;
+  --deep: #141a40;
+  --tint: #f6d9c4;
+  --art: #a81f35;
+  --let: "Abril Fatface", serif;
+  --ls: 1.3;
+}
+.wall [data-g="night-shift"] {
+  --box: #ffc22e;
+  --label: #1b2350;
+  --on: #fff;
+  --tint: #dbe1fb;
+  --art: #0f1a38;
+  --let: "Monoton", sans-serif;
+  --ls: 0.86;
+}
+.wall [data-g="impostor"] {
+  --box: #17745a;
+  --on: #0f5a45;
+  --deep: #0f5a45;
+  --tint: #cfeee3;
+  --art: #ffc22e;
+}
+.wall [data-g="paircast"] {
+  --box: #fff;
+  --label: #1b2350;
+  --on: #fff;
+  --deep: #1f63d6;
+  --tint: #dcebf3;
+  --art: #dcebf3;
+  --let: "Righteous", sans-serif;
+  --ls: 1.06;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wall .let {
+  font-family: var(--let);
+  font-weight: 400;
+  font-size: calc(var(--fs, 2rem) * var(--ls));
+  line-height: 1;
+}
+.poster {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--art);
+}
+.poster > :is(img, svg) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+[data-g="manic-minute"] > .poster > img {
+  object-position: 50% 78%;
+}
+[data-g="night-shift"] > .poster > img {
+  object-position: 70% 60%;
+}
+.step {
+  display: block;
+  width: 100%;
+  aspect-ratio: 200 / 130;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+
+/* Actions */
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+.wall .play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 8px 26px;
+  border-radius: 6px;
+  background: var(--label);
+  color: var(--on);
+  font-size: 1.08rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.wall .more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+}
+.wall .crumb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 800;
+}
+
+/* Game page: the poster */
+.bill {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: min(86svh, 820px);
+  min-height: 580px;
+}
+.bill > .crumb {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 14px;
+}
+.title {
+  --fs: clamp(2.9rem, 14vw, 5rem);
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 26px 18px;
+  background: var(--box);
+  color: var(--label);
+}
+.title p {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+[data-g="night-shift"] .title {
+  --fs: clamp(2.5rem, 12.5vw, 5rem);
+}
+[data-g="impostor"] .title {
+  --fs: clamp(2.5rem, 12.5vw, 5rem);
+}
+
+/* Full-width bands */
+.band {
+  background: #fff;
+  color: var(--navy);
+  --focus: #1b2350;
+}
+.band > div {
+  display: grid;
+  gap: 24px;
+  max-width: 1116px;
+  margin: auto;
+  padding: 44px 18px;
+}
+.wall .band h2 {
+  --fs: clamp(2.1rem, 7.5vw, 3.6rem);
+  font-size: calc(var(--fs) * var(--ls));
+}
+.wall .band h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.tint {
+  background: var(--tint);
+}
+.deep {
+  background: var(--deep);
+  color: #fff;
+  --focus: #ffc22e;
+}
+.lead {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.facts {
+  display: grid;
+  gap: 18px 32px;
+  margin: 0;
+}
+.facts dt {
+  font-weight: 800;
+}
+.facts dd {
+  margin: 0;
+  line-height: 1.4;
+}
+.steps {
+  display: grid;
+  gap: 32px 40px;
+}
+.steps > li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.wall .steps h3 {
+  margin-top: 6px;
+  font: 400 1.45rem / 1.1 var(--display);
+}
+.try {
+  align-items: center;
+}
+.try > div {
+  display: grid;
+  gap: 12px;
+}
+.wall .faqs details {
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+.wall .faqs summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  font-size: 1.12rem;
+  line-height: 1.25;
+  list-style: none;
+}
+.faqs summary::-webkit-details-marker {
+  display: none;
+}
+.faqs summary::after {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin: 0 4px 5px auto;
+  border: solid currentColor;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.faqs [open] > summary::after {
+  transform: translateY(5px) rotate(225deg);
+}
+.faqs details > p {
+  padding-bottom: 18px;
+}
+.help {
+  align-items: start;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+.wall .links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+}
+
+/* Next to play */
+.next a {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 340px;
+  color: var(--label);
+  text-decoration: none;
+}
+.next a > span {
+  --fs: 1.9rem;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 16px 18px;
+  background: var(--box);
+  font-weight: 600;
+}
+.wall .next a:focus-visible {
+  outline-offset: -6px;
+}
+
+/* All games */
+.top {
+  max-width: 1116px;
+  margin: auto;
+  padding: 12px 18px 20px;
+}
+.top p {
+  margin-top: 10px;
+}
+.filters {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.wall .fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.wall .fields select {
+  min-height: 48px;
+  padding: 6px 34px 6px 12px;
+  border-color: #fff;
+  background-color: #fff;
+  color: var(--navy);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.wall .fields [data-on] select {
+  border-color: #ffc22e;
+  background-color: #ffc22e;
+}
+.wall :is(.toggle, .clear) {
+  min-height: 48px;
+  padding: 6px 14px;
+  border: 3px solid #fff;
+  border-radius: 6px;
+  background: none;
+  color: #fff;
+  font-weight: 800;
+}
+.found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-height: 48px;
+}
+.found p {
+  font-weight: 800;
+}
+.none {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-width: 1116px;
+  margin: auto;
+  padding: 20px 18px 60px;
+}
+.wall .none h2 {
+  font-size: 1.8rem;
+}
+.none > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bills > li {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 480px;
+}
+.info {
+  --fs: 2.2rem;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 18px;
+  background: var(--box);
+  color: var(--label);
+}
+.wall .info h2 {
+  font-size: calc(var(--fs) * var(--ls));
+}
+
+/* Finding a game another way */
+.guides {
+  display: grid;
+  gap: 24px 40px;
+}
+.guides ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.wall .guides a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 4px 16px;
+  border: 3px solid currentColor;
+  border-radius: 6px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.wall .guides [aria-current] {
+  background: var(--navy);
+  color: #fff;
+}
+
+/* Guides */
+.picks > li {
+  display: grid;
+  grid-template-rows: 260px auto;
+}
+.picks .info {
+  --fs: 2.4rem;
+  gap: 12px;
+  padding: 24px 18px 28px;
+}
+.why {
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.scroll {
+  overflow-x: auto;
+}
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  line-height: 1.3;
+}
+.compare :is(th, td) {
+  padding: 14px 12px 14px 0;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+.compare th {
+  font-weight: 800;
+}
+.compare td:last-child {
+  font-weight: 700;
+}
+.tips {
+  display: grid;
+  gap: 22px 40px;
+}
+.tips li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  max-width: 1116px;
+  margin: 14px auto 0;
+  padding: 0 18px;
+}
+.wall .foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 800;
+}
+
+@media (max-width: 699px) {
+  .fields:not([data-open]) > label:nth-of-type(n + 2) {
+    display: none;
+  }
+}
+@media (min-width: 700px) {
+  .wall .toggle {
+    display: none;
+  }
+  .wall .fields {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .facts,
+  .steps,
+  .tips {
+    grid-template-columns: 1fr 1fr;
+  }
+  .guides {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .bills {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bills > li {
+    flex: 1 1 340px;
+  }
+  .next {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .next a {
+    height: 480px;
+  }
+  .band > div {
+    padding-block: 64px;
+  }
+  .try,
+  .help {
+    grid-template-columns: 1fr 1.15fr;
+    column-gap: 48px;
+  }
+  .picks > li {
+    grid-template: minmax(340px, auto) / 1fr 1.3fr;
+  }
+  .picks .info {
+    --fs: 3rem;
+    align-content: center;
+    padding: 40px;
+  }
+}
+@media (min-width: 900px) {
+  .wall .fields {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .facts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .bill {
+    grid-template: minmax(0, 1fr) / 1.05fr 1fr;
+    height: min(86svh, 820px);
+  }
+  .bill > .poster {
+    order: 1;
+  }
+  .title {
+    --fs: clamp(4rem, 7.6vw, 7.5rem);
+    align-content: end;
+    padding: 60px 40px 60px max(18px, calc(50vw - 540px));
+  }
+  [data-g="night-shift"] .title,
+  [data-g="impostor"] .title {
+    --fs: clamp(3.2rem, 6.4vw, 6.5rem);
+  }
+  .bill > .crumb {
+    left: max(6px, calc(50vw - 552px));
+  }
+  /* One tall wall of posters. The one you point at gets more room. */
+  .bills > li {
+    flex: 1 1 200px;
+    max-width: 640px;
+    height: max(560px, calc(100svh - 300px));
+    transition: flex-grow 0.45s cubic-bezier(0.3, 1, 0.4, 1);
+  }
+  .bills > li:is(:hover, :focus-within) {
+    flex-grow: 1.5;
+  }
+  .bills .info {
+    --fs: clamp(1.5rem, 2.1vw, 2rem);
+    min-height: 250px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall :is(li, summary)::after,
+  .bills > li {
+    transition: none;
+  }
+}

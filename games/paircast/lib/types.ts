@@ -38,6 +38,8 @@ export type Replay = {
   }[];
   events: { at: number; label: string; detail?: string }[];
 };
+export const noticeMs = 10_000;
+export type Away = { id: string; at: number; expiresOnDevice?: number };
 export type View = {
   replay?: Replay;
   code: string;
@@ -61,6 +63,8 @@ export type View = {
   canStart: boolean;
   reason: string; // lobby readiness
   canTakeHost: boolean;
+  pact: { mine: boolean; players: number }; // who else agreed is never listed
+  away: Away[]; // current notices only, never a history
 };
 export type Action =
   | { type: "seat"; id: string; role: Role; team: Team | null }
@@ -72,6 +76,8 @@ export type Action =
       type:
         "start" | "begin" | "next" | "lobby" | "leave" | "takeHost" | "tick";
     }
+  | { type: "pact"; on: boolean } // own seat only
+  | { type: "away" }
   | { type: "edit"; team: Team }
   | { type: "clue"; count: number; text: string }
   | { type: "pick"; team: Team; index: number }

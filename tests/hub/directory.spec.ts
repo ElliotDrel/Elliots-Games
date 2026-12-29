@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const site = "https://games.elliotdrel.com";
-const games = ["/manic-minute", "/mafia/home", "/night-shift", "/paircast"];
+const games = ["/manic-minute", "/mafia/home", "/night-shift", "/impostor", "/paircast"];
 
 test("the homepage links to a public privacy notice without scripts or an account", async ({
   browser,
@@ -70,7 +70,7 @@ for (const width of [320, 390, 1280]) {
     const search = page.getByRole("searchbox");
     await search.fill("nonsensezz");
     await expect(page.getByText(/Nothing matches/)).toBeVisible();
-    await search.fill("words");
+    await search.fill("codenames");
     await expect(page.getByRole("link", { name: "Play Paircast" })).toHaveAttribute(
       "href",
       "/paircast",
@@ -80,15 +80,15 @@ for (const width of [320, 390, 1280]) {
     await crank.press("Enter");
     const machine = page.getByRole("region", { name: /machine pick/i });
     const result = machine.getByRole("link", { name: /Play / });
-    await expect(result).toHaveAttribute("href", /^\/(night-shift|mafia\/home)$/);
+    await expect(result).toHaveAttribute("href", /^\/(night-shift|impostor|mafia\/home)$/);
     await machine.getByRole("button", { name: "Turn again" }).click();
     await expect(machine.getByRole("button", { name: "Turn again" })).toBeVisible();
-    await expect(result).toHaveAttribute("href", /^\/(night-shift|mafia\/home)$/);
+    await expect(result).toHaveAttribute("href", /^\/(night-shift|impostor|mafia\/home)$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
     await search.fill("Maniac Minute");
-    await page.locator("#lid-manic-minute a").click();
+    await page.locator("#lid-manic-minute").getByRole("link", { name: "Play Manic Minute" }).click();
     await expect(page).toHaveURL(/\/manic-minute$/);
     expect(errors).toEqual([]);
   });

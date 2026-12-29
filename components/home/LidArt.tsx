@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Game } from "@/lib/hub/model";
 
 // The picture on each box lid.
-const art: Record<Game, ReactNode> = {
+const art: Partial<Record<Game, ReactNode>> = {
   "manic-minute": (
     <>
       <rect width="300" height="175" fill="#ffc22e" />
@@ -110,6 +110,31 @@ const art: Record<Game, ReactNode> = {
           fill="none"
           strokeLinecap="round"
         />
+      </g>
+    </>
+  ),
+  impostor: (
+    <>
+      <rect width="300" height="175" fill="#17745a" />
+      <ellipse cx="150" cy="182" rx="190" ry="62" fill="#0f5a45" />
+      <g stroke="#1b2350" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+        {[44, 112, 262].map((x) => (
+          <g key={x} transform={`translate(${x} 78)`}>
+            <path d="M-29 82q0-52 29-52t29 52z" fill="#ffc22e" />
+            <circle r="27" fill="#ffc22e" />
+            <path d="M-9-6v5M9-6v5M-12 9q12 10 24 0" fill="none" />
+          </g>
+        ))}
+        <g transform="translate(192 70)">
+          <path d="M-31 92q0-56 31-56t31 56z" fill="#e8432e" />
+          <circle r="31" fill="#e8432e" />
+          <path d="m6-13 15 5M10-2h6" fill="none" />
+          <path d="M-19 34-27 78" fill="none" />
+          <g transform="translate(-19 9) rotate(-10)">
+            <circle r="26" fill="#ffc22e" />
+            <path d="M-9-6v5M9-6v5M-12 9q12 10 24 0" fill="none" />
+          </g>
+        </g>
       </g>
     </>
   ),
@@ -296,7 +321,12 @@ const art: Record<Game, ReactNode> = {
 export default function LidArt({ game }: { game: Game }) {
   return (
     <svg viewBox="0 0 300 175" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {art[game]}
+      {art[game] ?? (
+        <>
+          <rect width="300" height="175" fill="#c9eee2" />
+          <image href={`/home/${game}.svg`} x="80" y="17" width="140" height="140" />
+        </>
+      )}
     </svg>
   );
 }

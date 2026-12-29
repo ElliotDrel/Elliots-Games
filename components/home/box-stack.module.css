@@ -70,6 +70,13 @@
 }
 
 /* Each game's colors and lettering, shared by its box and the machine's prize card */
+.game {
+  --box: #15524a;
+  --label: #fff;
+  --on-label: #15524a;
+  --lettering: "Titan One", sans-serif;
+  --size: 1.5rem;
+}
 .game[data-box="manic-minute"] {
   --box: #d63822;
   --label: #fff;
@@ -91,6 +98,13 @@
   --lettering: "Monoton", sans-serif;
   --size: 1.55rem;
 }
+.game[data-box="impostor"] {
+  --box: #17745a;
+  --label: #fff;
+  --on-label: #0f5a45;
+  --lettering: var(--display);
+  --size: 1.6rem;
+}
 .game[data-box="paircast"] {
   --box: #fff;
   --label: #1b2350;
@@ -101,6 +115,10 @@
 
 /* The stack. The spine comes first in the page so the keyboard reaches it before the lid. */
 .box {
+  --tall: 5.75rem;
+  --left: 4px;
+  --right: 8px;
+  --lean: 0deg;
   display: flex;
   flex-direction: column-reverse;
   margin-inline: var(--left) var(--right);
@@ -132,6 +150,12 @@
   --left: 30px;
   --right: 8px;
   --lean: -0.4deg;
+}
+.box[data-box="impostor"] {
+  --tall: 5rem;
+  --left: 8px;
+  --right: 16px;
+  --lean: 0.7deg;
 }
 .box[data-box="paircast"] {
   --tall: 5.75rem;
@@ -264,6 +288,24 @@
   outline-offset: -9px;
   outline-color: var(--on-label);
 }
+.home .learn,
+.home .browse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font-weight: 800;
+}
+.home .learn {
+  margin: 4px 0 -8px;
+}
+.home .learn:focus-visible {
+  outline-color: var(--label);
+  outline-offset: -5px;
+}
+.home .browse {
+  margin-top: 18px;
+}
 .shelf {
   position: relative;
   z-index: -1;
@@ -322,6 +364,9 @@
 @media (max-width: 359px) {
   .box[data-box="night-shift"] {
     --left: 14px;
+    --size: 1.3rem;
+  }
+  .game[data-box="impostor"] {
     --size: 1.3rem;
   }
 }

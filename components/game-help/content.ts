@@ -1,7 +1,10 @@
-export type HelpGame = "manic-minute" | "mafia" | "night-shift" | "paircast";
+import { localFields } from "@/games/local";
+import type { Game } from "@/lib/hub/model";
+
+export type HelpGame = Game;
 
 type Pair = readonly [title: string, text: string];
-type Help = {
+export type Help = {
 	title: string;
 	players: string;
 	equipment: string;
@@ -12,6 +15,7 @@ type Help = {
 
 /** Every line here is checked against the rules in games/<slug>. Update both together. */
 export const help: Record<HelpGame, Help> = {
+	...localFields("help"),
 	// The supplied About text already covers the rules, so only the gaps are here.
 	"manic-minute": {
 		title: "Before you play Manic Minute",
@@ -126,6 +130,57 @@ export const help: Record<HelpGame, Help> = {
 			[
 				"Does it work offline?",
 				"Yes. Open the game online first and wait for “Ready to play offline” to appear under the menu.",
+			],
+		],
+	},
+	impostor: {
+		title: "How to play Impostor",
+		players: "3 to 12",
+		equipment: "One phone to pass around, or a phone each",
+		lead: "Everyone at the table knows the secret except the impostor, who has to bluff. Work out who’s faking it.",
+		steps: [
+			[
+				"Look in secret",
+				"Pass the phone around. Hold the button to see your card, let go to hide it, then hand the phone on.",
+			],
+			[
+				"Clue or answer",
+				"With a secret word, take turns saying one word that hints at it. With a secret question, type your answer in private and the phone shows them all together.",
+			],
+			["Talk it over", "Ask people to explain themselves. The vaguest clue or the oddest answer is a good place to start."],
+			[
+				"Vote",
+				"Count to three and point, or vote in secret. In a word round, impostors who are all caught get one guess at the word. If they’re right, they win anyway.",
+			],
+		],
+		faqs: [
+			[
+				"How do we keep score?",
+				"Catch every impostor and each crew member gets a point. Miss one and each impostor gets two.",
+			],
+			[
+				"How many impostors are there?",
+				"One for 3 to 6 players and two from 7 up. You can change it under Change the rules, but the impostors are always outnumbered. They aren’t told about each other.",
+			],
+			[
+				"Does the impostor know it’s them?",
+				"With a word, yes. With a question, you choose. They can get a different question and not know, or get no question and have to bluff.",
+			],
+			[
+				"What if the vote is tied?",
+				"Nobody in the tie is accused. When you point, you can talk it out and point again first.",
+			],
+			[
+				"Can we use our own words and questions?",
+				"Yes. Add them under Change the rules when you’re sharing one phone. You can mix them in or play with only yours.",
+			],
+			[
+				"What if someone gets a call or the phone locks?",
+				"Secrets hide right away. Open the game again and tap Resume round to pick up on the same turn.",
+			],
+			[
+				"Does it work offline?",
+				"Sharing one phone does. Open the game online first and wait for “One-phone play is ready offline” to appear. Separate phones need an internet connection.",
 			],
 		],
 	},

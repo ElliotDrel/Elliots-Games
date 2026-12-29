@@ -24,7 +24,14 @@ test("Manic Minute restores the roster offline without caching account or other 
   context,
 }) => {
   const files = await install(page, "manic-minute");
-  expect(files).toContain("/manic-minute");
+  const installFiles = [
+    "icon.svg",
+    "icon-180.png",
+    "icon-192.png",
+    "icon-512.png",
+    "manifest.webmanifest",
+  ].map((name) => "/manic-minute/" + name);
+  expect(files).toEqual(expect.arrayContaining(["/manic-minute", ...installFiles]));
   expect(files.some((file) => file.endsWith(".js"))).toBe(true);
   expect(files.filter((file) => file.endsWith(".woff2"))).toHaveLength(3);
   expect(
@@ -32,7 +39,7 @@ test("Manic Minute restores the roster offline without caching account or other 
       (file) =>
         file.startsWith("/_next/static/") ||
         file === "/manic-minute" ||
-        file === "/manic-minute/icon.svg",
+        installFiles.includes(file),
     ),
   ).toBe(true);
   await page.getByRole("button", { name: "Groups & scores" }).click();

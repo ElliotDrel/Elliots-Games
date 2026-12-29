@@ -1,3 +1,4 @@
+import { handOffVictory } from "@/lib/hub/backup";
 import { dismissResult, recordMatch, report } from "@/lib/hub/bridge";
 import { type Match, validMatch } from "@/lib/hub/model";
 import { storageKey } from "@/lib/hub/scope";
@@ -94,9 +95,10 @@ export function withdrawVictory() {
 	staged = undefined;
 }
 
-export async function finishVictory() {
+export async function finishVictory(leaving = false) {
 	const match = staged;
 	if (!match) return;
+	if (leaving && scope() === prefix) handOffVictory(match.id);
 	staged = undefined;
 	pending.set(match.id, match);
 	await publish(match);

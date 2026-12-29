@@ -1,5 +1,6 @@
 "use client";
 
+import { useGameBar } from "@/components/hub/useGameBar";
 import { GameHelp } from "@/components/game-help/GameHelp";
 import Groups from "@/games/night-shift/Groups";
 import { Rules, Settings } from "@/games/night-shift/Options";
@@ -19,6 +20,12 @@ const PAGES: Record<Exclude<Screen, "home">, (props: PageProps) => React.ReactNo
 
 export default function Page() {
 	const { save, update, go, back, screen, offline, issue, recover, startFresh } = useSession();
+	// The site header opens these screens too. Opening the current one again would trap Back.
+	const usable = save && issue !== "conflict" && issue !== "invalid";
+	useGameBar({
+		help: usable ? () => screen !== "rules" && go("rules") : undefined,
+		settings: usable ? () => screen !== "settings" && go("settings") : undefined,
+	});
 
 	if (issue === "conflict")
 		return (

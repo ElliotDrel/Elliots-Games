@@ -6,10 +6,13 @@ import {
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+import { hasProgress, moveProgress, type Picked } from "./guest";
 import {
   checkedName,
+  empty,
   enqueue,
   type Group,
+  type Library,
   type Match,
   newGroup,
   replayData,
@@ -18,7 +21,7 @@ import {
   validMatch,
   withRoster,
 } from "./model";
-import { retryResults, stageResult } from "./backup";
+import { resumeVictory, retryResults, stageResult } from "./backup";
 import { cachedAccountId, gameAccount } from "./scope";
 import { consumeReturn, signInCallback } from "./return";
 import { transact } from "./storage";
@@ -45,6 +48,8 @@ export interface HubState {
   email: string | null;
   groups: Group[];
   sessions: Shelf["sessions"];
+  /** Guest progress still in this browser while someone is signed in. */
+  guest: Library;
   pending: number;
   syncing: boolean;
   issue: string | null;
@@ -57,6 +62,7 @@ const initial: HubState = {
   email: null,
   groups: [],
   sessions: [],
+  guest: { groups: [], sessions: [] },
   pending: 0,
   syncing: false,
   issue: null,
@@ -87,6 +93,15 @@ function present(user: string | null, shelf: Shelf) {
     pending: shelf.pending.length,
   });
 }
+async function load(user: string | null) {
+  const [shelf, { groups, sessions }] = await Promise.all([
+    transact(user),
+    user ? transact(null) : empty(),
+  ]);
+  if (user !== state.userId) return;
+  update({ guest: { groups, sessions } });
+  present(user, shelf);
+}
 let channel: BroadcastChannel | undefined;
 let startup: Promise<void> | undefined;
 let changing = Promise.resolve();
@@ -112,7 +127,8 @@ function identity(session: Session | null, offlineUser?: string) {
     .catch(() => {})
     .then(async () => {
       if (id !== state.userId) return;
-      present(id, await transact(id, undefined, !!session));
+      await load(id);
+      retryVictories();
       channel?.postMessage("identity");
     });
   changing.catch(report);
@@ -125,15 +141,16 @@ export function report(error: unknown) {
         : "Unable to save. Check browser storage and your connection.",
   });
 }
+function retryVictories() {
+  const owner = state.userId;
+  if (state.ready) resumeVictory(owner, (match, group) => saveMatch(match, group, owner));
+}
 export function startHub() {
   startup ??= (async () => {
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel("games:accounts");
       channel.onmessage = () => {
-        const id = state.userId;
-        void transact(id)
-          .then((s) => present(id, s))
-          .catch(report);
+        void load(state.userId).catch(report);
       };
     }
     if (configured) {
@@ -164,10 +181,13 @@ export function startHub() {
       if (!navigator.onLine) identity(null, cachedAccountId());
       else await restore();
       // Supabase removes code only after exchanging it successfully. Finish
-      // the local guest import before navigating, even on a slow connection.
+      // loading the local shelves before navigating, even on a slow connection.
       if (returning && auth && !new URL(location.href).searchParams.has("code")) {
         await changing;
-        const path = consumeReturn(auth.user.id);
+        let path = consumeReturn(auth.user.id);
+        // Signing in never claims guest progress. Offer the remaining saves at sign-in.
+        if (hasProgress(state.guest) && new URL(path, location.origin).pathname !== "/settings")
+          path = `/settings?next=${encodeURIComponent(path)}`;
         if (path !== "/groups") {
           location.replace(path);
           return;
@@ -186,6 +206,7 @@ export function startHub() {
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
+        retryVictories();
         refresh();
         if (gameAccount !== undefined && checkGameAccount()) retryResults(recordMatch);
       }
@@ -300,6 +321,22 @@ export async function assignGame(id: string, groupId: string) {
     enqueue(s, { kind: "assign", id, groupId });
   });
 }
+// `user` is the account that was on screen when the player chose.
+export async function addGuestProgress(user: string, picked: Picked) {
+  await startHub();
+  await changing;
+  await transact(
+    user,
+    (account, guest) => {
+      if (state.userId !== user || cachedAccountId() !== user) throw new Error("Account changed.");
+      moveProgress(guest, account, user, picked);
+    },
+    true,
+  );
+  await load(user);
+  channel?.postMessage("guest");
+  refresh();
+}
 export function activeGroup() {
   const id = new URLSearchParams(location.search).get("group");
   return id ? state.groups.find((g) => g.id === id) : undefined;
@@ -323,6 +360,11 @@ export async function selectedPlayers() {
   return group?.players.map(({ id, name }) => ({ id, name })) ?? [];
 }
 export async function recordMatch(match: Match) {
+  return saveMatch(match, new URLSearchParams(location.search).get("group"));
+}
+
+const recoveryIssue = "Mafia kept a result on this device. Return to this page to retry saving it.";
+async function saveMatch(match: Match, target: string | null, owner?: string | null) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
     match = replayData(match);
@@ -331,9 +373,9 @@ export async function recordMatch(match: Match) {
     const release = match.game === "mafia" ? undefined : stageResult(match);
     let saved = false;
     let missingGroup = false;
-    const target = new URLSearchParams(location.search).get("group");
     await local((s) => {
-      if (s.sessions.some((r) => r.id === match.id)) return;
+      if (owner !== undefined && owner !== state.userId) throw new Error("Account changed.");
+      if (s.sessions.some((r) => r.id === match.id) || s.moved?.includes(match.id)) return;
       const group = s.groups.find((g) => g.id === target);
       const groupId = group?.id ?? null;
       missingGroup = !!target && !groupId;
@@ -349,7 +391,9 @@ export async function recordMatch(match: Match) {
       saved = true;
     });
     release?.();
-    if (saved)
+    if (owner !== undefined && owner === state.userId && state.issue === recoveryIssue)
+      update({ issue: null });
+    if (saved && owner === undefined)
       update({
         lastSaved: match.id,
         issue: null,
@@ -358,7 +402,8 @@ export async function recordMatch(match: Match) {
           : null,
       });
   } catch (error) {
-    report(error);
+    if (owner === undefined) report(error);
+    else if (owner === state.userId) update({ issue: recoveryIssue });
     throw error;
   }
 }

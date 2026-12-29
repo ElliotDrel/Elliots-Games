@@ -125,7 +125,15 @@ test("guest upload, QR invitation, approved claim and equal removal rights", asy
   await expect(a.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
   await signInA();
   await expect(a).toHaveURL("/settings");
+  await expect(a.getByText("0 groups and 0 finished games, all synced.")).toBeVisible();
+  const pick = a.getByRole("checkbox", { name: /Friday Night/ });
+  await expect(pick).not.toBeChecked();
+  await expect(button(a, "Add selected")).toBeDisabled();
+  expect((await db.query("select id from games_hub.groups")).rows).toHaveLength(0);
+  await pick.check();
+  await button(a, "Add selected").click();
   await expect(a.getByText("1 group and 1 finished game, all synced.")).toBeVisible();
+  await expect(pick).toHaveCount(0);
   await a.goto(group);
   await button(a, "Invite with a QR code").click();
   await expect(a.getByRole("img", { name: "QR code to join Friday Night" })).toHaveJSProperty(
@@ -168,6 +176,88 @@ test("guest upload, QR invitation, approved claim and equal removal rights", asy
   await b.close();
 });
 
+test("a guest picks what to keep after sign-in, then returns to the group's active game", async ({
+  page,
+}) => {
+  const signIn = await fakeAccount(page, "picker@example.test");
+  for (const name of ["Theirs", "Friday Night"]) {
+    await page.goto("/groups");
+    await page.getByLabel("Group name").fill(name);
+    await page.getByLabel("Who’s in it?").fill("Alex, Bea");
+    await button(page, "Create group").click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Manic Minute" }).click();
+  await button(page, "Groups & scores").click();
+  await button(page, "Give Bea a point").click();
+  await expect(page.locator(".plist__score").filter({ hasText: "1" })).toHaveCount(1);
+  const game = page.url();
+  const bar = page.getByRole("navigation", { name: "Elliot’s games" });
+
+  // A cancelled attempt leaves the guest library alone.
+  await bar.getByRole("link", { name: "Sign in" }).click();
+  await page.goto("/groups?error=access_denied&error_description=Cancelled");
+  await expect(page.locator(".hub-groups li")).toHaveCount(2);
+  await page.goto(game);
+  await bar.getByRole("link", { name: "Sign in" }).click();
+  await signIn();
+
+  await expect(page).toHaveURL(/\/settings\?next=/);
+  const boxes = page.getByRole("checkbox");
+  await expect(boxes).toHaveCount(2);
+  await expect(boxes.first()).toHaveAccessibleName(/^Friday Night.*You were just using this group/);
+  await boxes.first().check();
+  if (process.env.SHOTS)
+    await page.screenshot({ path: `${process.env.SHOTS}/pick.png`, fullPage: true });
+  // Mocked routes still answer while the browser is offline, so fail them too.
+  // Stay on this page: a document can't load offline in development.
+  const rpc = "**/rest/v1/rpc/**";
+  await page.route(rpc, (route) => route.abort());
+  await page.context().setOffline(true);
+  await page.evaluate(() => window.history.replaceState(null, "", "/settings"));
+  await button(page, "Add selected").click();
+  await expect(boxes).toHaveCount(1);
+  await expect(page.getByText(/waiting to sync/)).toBeVisible();
+  await page.unroute(rpc);
+  await page.context().setOffline(false);
+  await expect(page.getByText("1 group and 0 finished games, all synced.")).toBeVisible();
+
+  await page.goto(game);
+  await expect(page.locator(".scores__row").filter({ hasText: "Bea" })).toContainText("1");
+  await button(page, "Groups & scores").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button(page, "Finish game").click();
+  await bar.getByText("See results").click();
+  await expect(page.getByRole("heading", { name: "Saved to Friday Night" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Choose what to add" })).toBeVisible();
+
+  await page.goto("/settings");
+  await button(page, "Sign out").click();
+  await expect(
+    page.getByText("1 group and 0 finished games saved", { exact: false }),
+  ).toBeVisible();
+  await page.goto("/groups");
+  await expect(page.locator(".hub-groups li")).toHaveText(/Theirs/);
+});
+
+test("declining keeps guest games and returns to the page", async ({ page }) => {
+  await fakeAccount(page, "decline@example.test");
+  await page.goto("/groups");
+  await page.getByLabel("Group name").fill("Not mine");
+  await button(page, "Create group").click();
+  await expect(page.getByRole("heading", { name: "Not mine" })).toBeVisible();
+  await page.goto("/history?game=mafia");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await button(page, "Continue with Google").click();
+  await page.getByRole("link", { name: "Not now" }).click();
+  await expect(page).toHaveURL("/history?game=mafia");
+  await page.goto("/groups");
+  await expect(page.locator(".hub-groups li")).toHaveCount(0);
+  await page.goto("/settings?next=%2F%2Foutside.invalid");
+  await expect(page.getByRole("checkbox")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Not now" })).toHaveCount(0);
+});
+
 test("an account change in another tab closes an active game before it can save to the next person", async ({
   page,
   context,
@@ -188,7 +278,7 @@ test("an account change in another tab closes an active game before it can save 
   await button(game, "Give First player a point").click();
   await expect(button(game, "Finish game")).toBeVisible();
   await button(page, "Sign out").click();
-  await expect(game).toHaveURL("http://127.0.0.1:3357/");
+  await expect(game).toHaveURL("/");
   await expect(button(game, "Finish game")).toHaveCount(0);
   const signInSecond = await fakeAccount(page, "second@example.test");
   await signInSecond();
@@ -293,6 +383,11 @@ test("email opened in another tab restores a game URL without exposing it to the
 test("signing in from a game's own bar returns to it with the guest score", async ({ page }) => {
   await fakeAccount(page, "bar@example.test");
   await page.goto("/manic-minute");
+  const sounds = page.getByRole("combobox", { name: "Sounds" });
+  await sounds.selectOption("Off");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("manic-minute:extras")))
+    .toContain('"off"');
   await button(page, "Groups & scores").click();
   await page.getByLabel("Player name").fill("Avery");
   await button(page, "Add player").click();
@@ -314,6 +409,8 @@ test("signing in from a game's own bar returns to it with the guest score", asyn
   await expect(page.locator(".scores__pts")).toHaveText("1");
   await expect(bar.getByRole("link", { name: "All games" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Sign in" })).toBeHidden();
+  await expect(sounds).toHaveValue("off");
+  expect(await page.evaluate(() => localStorage.getItem("manic-minute:extras"))).toBeNull();
 });
 
 test("an untrusted return link falls back to Account", async ({ page }) => {
@@ -458,4 +555,28 @@ test("retry from an invitation keeps only the invite, never the provider error",
   await signIn();
   await expect(button(page, "Join the group")).toBeVisible();
   await expect(page).toHaveURL("/groups?invite=example");
+});
+
+test("signing in at an Impostor room leaves one-phone guest progress alone", async ({
+  page,
+  baseURL,
+}) => {
+  const id = randomUUID();
+  const signIn = await fakeAccount(page, "room@example.test", id);
+  const game = "/impostor/room";
+  await page.goto("/settings?returnTo=" + encodeURIComponent(game), {
+    referer: new URL(game, baseURL).href,
+  });
+  await page.evaluate(() => localStorage.setItem("impostor", "a guest save"));
+  await signIn();
+  await expect(page).toHaveURL(game);
+  expect(
+    await page.evaluate(
+      (id) => [
+        localStorage.getItem("impostor"),
+        localStorage.getItem("impostor:" + JSON.stringify([id, null])),
+      ],
+      id,
+    ),
+  ).toEqual(["a guest save", null]);
 });

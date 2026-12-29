@@ -36,3 +36,9 @@ Friends should be able to switch games without rebuilding their group.
 Let each game set its own rules, pace and visual identity. Keep a local
 game easy for a first-time contributor to run, change and test without
 setting up a database or understanding every other game.
+
+## Adding a game
+
+Read CONTRIBUTING.md and the add-game skill before starting a new game.
+Check an existing game with the same device setup. Keep shared code small
+and put game rules in the game’s own folder.

@@ -6,13 +6,18 @@
     "build": "next build",
     "start": "next start",
     "test": "node --import tsx --test tests/**/*.test.ts tests/**/*.test.mts tests/**/*.test.cjs tests/**/*.test.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "biome lint --diagnostic-level=error lib components app games tests *.ts",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "test:e2e": "playwright test --workers=3",
+    "test:e2e": "playwright test",
+    "test:smoke": "playwright test mobile.smoke.spec.ts",
+    "test:verify": "node scripts/verify.mjs",
     "test:account": "playwright test --config tests/hub/account.config.ts",
     "test:paircast": "playwright test --config playwright.paircast.config.ts",
-    "test:browser": "npm run test:e2e && npm run test:account && npm run test:paircast"
+    "test:browser": "npm run test:e2e && npm run test:account && npm run test:paircast",
+    "check-previews": "node scripts/check-previews.mjs",
+    "create-game": "node scripts/create-game.mjs",
+    "verify-game": "node --import tsx scripts/verify-game.mjs"
   },
   "private": true,
   "dependencies": {
@@ -37,6 +42,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "fake-indexeddb": "^6.2.9",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }

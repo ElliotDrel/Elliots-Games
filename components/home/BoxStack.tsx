@@ -1,12 +1,13 @@
 "use client";
 
 import { type FormEvent, useRef } from "react";
-import { playLink } from "@/components/hub/links";
+import { learnLink, playLink } from "@/components/hub/links";
 import styles from "./box-stack.module.css";
 import Crew from "./Crew";
 import { catalog } from "./games";
 import LidArt from "./LidArt";
 import Machine from "./Machine";
+import MakeYourOwn from "./MakeYourOwn";
 import { useDirectory } from "./useDirectory";
 
 export default function BoxStack() {
@@ -105,6 +106,9 @@ export default function BoxStack() {
                     <a className={styles.play} href={playLink(game)}>
                       Play {name}
                     </a>
+                    <a className={styles.learn} href={learnLink(game)}>
+                      Learn more <span className={styles.quiet}>about {name}</span>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -112,6 +116,9 @@ export default function BoxStack() {
           ))}
         </ul>
         <div className={styles.shelf} />
+        <a className={styles.browse} href="/games">
+          Browse all games
+        </a>
       </section>
 
       <div className={styles.under}>
@@ -120,6 +127,8 @@ export default function BoxStack() {
       </div>
 
       <Machine pool={matches.length ? matches : catalog.map(({ game }) => game)} />
+
+      <MakeYourOwn />
     </main>
   );
 }
