@@ -8,6 +8,10 @@ import sharp from "sharp";
 const site = "https://games.elliotdrel.com";
 const manifest = (name) => JSON.parse(readFileSync(".next/" + name + ".json", "utf8"));
 const built = Object.entries(manifest("prerender-manifest").routes);
+const gameSlugs = new Set(
+  built.filter(([, r]) => r.srcRoute === "/games/[slug]").map(([path]) => path.split("/")[2]),
+);
+assert(gameSlugs.size, "No generated game pages found for share card checks");
 const paths = new Set([
   "/impostor/room?room=CHECK_PRIVATE",
   "/groups?invite=CHECK_PRIVATE",
@@ -75,10 +79,10 @@ try {
       assert.equal(image, value("twitter:image"), path);
       const url = new URL(image);
       assert.equal(url.origin, site, path);
-      const slug = new URL(path, site).pathname.match(
-        /^\/(?:games\/)?(mafia|manic-minute|night-shift|paircast|impostor)(?:\/|$)/,
-      )?.[1];
-      if (slug) assert.equal(url.pathname, "/share/" + slug, path + " used another game’s card");
+      const [, root, child, topic] = new URL(path, site).pathname.split("/");
+      const slug = root === "games" ? (topic ? undefined : child) : root;
+      if (gameSlugs.has(slug))
+        assert.equal(url.pathname, "/share/" + slug, path + " used another game’s card");
       if (images.has(agent + image)) continue;
       const response = await get(url.pathname + url.search);
       assert.match(response.headers.get("content-type") || "", /^image\/(png|jpeg)/, image);

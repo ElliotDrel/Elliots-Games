@@ -1,5 +1,15 @@
 import { expect, test } from "@playwright/test";
 
+test("a second tab follows the round without playing a stale turn", async ({ page, context }) => {
+  await page.goto("/__slug__");
+  const other = await context.newPage();
+  await other.goto("/__slug__");
+  await expect(other.getByRole("button", { name: "Start game" })).toBeEnabled();
+  await page.getByRole("button", { name: "Start game" }).click();
+  await other.getByRole("button", { name: "Take 1" }).click();
+  await expect(page.getByText("Player 2 to play · 8 left")).toBeVisible();
+});
+
 test("__title__ resumes offline, finishes and swaps the starting player", async ({
   page,
   context,

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import test from "node:test";
 import sitemap from "@/app/sitemap";
 import { catalog } from "@/components/home/games";
@@ -8,7 +7,7 @@ import { defaults, update } from "@/games/mafia/game";
 import { crewSize, thiefCount } from "@/games/night-shift/engine";
 import { matches, noFilters } from "@/lib/discovery/filter";
 import { bySlug, listing, listingFrom, listings, relatedTo } from "@/lib/discovery/games";
-import { guideAt, guides, topics } from "@/lib/discovery/guides";
+import { guideAt, guides } from "@/lib/discovery/guides";
 import { guideMetadata } from "@/lib/discovery/metadata";
 
 test("every game in the homepage catalog gets a page", () => {
@@ -101,8 +100,14 @@ test("the sitemap lists every page once, and routes exist for them", () => {
   for (const path of ["/", "/games", "/create", "/mafia/home", "/games/impostor"])
     assert(paths.includes(path), path);
   for (const { path } of guides) assert(paths.includes(path), path);
-  assert.equal(topics("for").length + topics("like").length, guides.length);
-  for (const kind of ["for", "like"]) assert(existsSync(`app/games/${kind}/[topic]/page.tsx`));
+  // The route modules import poster assets. Next loads the artwork at build time.
+  require.extensions[".css"] = require.extensions[".svg"] = () => {};
+  for (const kind of ["for", "like"]) {
+    const { generateStaticParams } = require(`../../app/games/${kind}/[topic]/page.tsx`);
+    const prefix = `/games/${kind}/`;
+    const generated = generateStaticParams().map(({ topic }: { topic: string }) => prefix + topic);
+    assert.deepEqual(generated.sort(), paths.filter((path) => path.startsWith(prefix)).sort());
+  }
 });
 
 test("guides preview under their own address", () => {

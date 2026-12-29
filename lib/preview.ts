@@ -1,3 +1,4 @@
+import { localGames } from "../games/local";
 import { guides } from "./discovery/guides";
 import type { Metadata } from "next";
 
@@ -7,6 +8,12 @@ export const origin = "https://games.elliotdrel.com";
 type Card = readonly [title: string, subtitle: string, bg: string, ink: string, accent: string];
 const guideKey = (path: string) => path.split("/").slice(2).join("-");
 export const cards: Record<string, Card> = {
+  ...Object.fromEntries(
+    localGames.map(({ game, name, tagline }) => [
+      game,
+      [name, tagline, "#c9eee2", "#1b2350", "#ffc22e"] as const,
+    ]),
+  ),
   ...Object.fromEntries(
     guides.map(({ path, label, group }) => [
       guideKey(path),

@@ -13,13 +13,14 @@
   --art: #c9eee2;
   --let: "Bowlby One", sans-serif;
   --ls: 0.9;
-  padding: 0 0 max(20px, env(safe-area-inset-bottom));
+  padding: 0 env(safe-area-inset-right, 0px) max(20px, env(safe-area-inset-bottom))
+    env(safe-area-inset-left, 0px);
   overflow-x: clip;
   isolation: isolate;
 }
 .wall > header {
   max-width: 1108px;
-  padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  padding-inline: 14px;
 }
 .wall [data-g="manic-minute"] {
   --box: #d63822;
@@ -159,7 +160,7 @@
   position: absolute;
   z-index: 1;
   top: 8px;
-  left: max(14px, env(safe-area-inset-left));
+  left: 14px;
 }
 .title {
   --fs: clamp(2.9rem, 14vw, 5rem);

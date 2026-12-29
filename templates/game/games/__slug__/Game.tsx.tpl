@@ -27,16 +27,25 @@ export default function Game({ help }: { help: ReactNode }) {
         .then(() => setOffline(true))
         .catch(() => {});
     }
-    try {
-      snapshot.current = localStorage.getItem(key);
-      if (snapshot.current !== null) {
-        const saved = restore(snapshot.current);
-        if (!saved) setWarning("Couldn’t read this round. Starting a game replaces it.");
+    function reload() {
+      try {
+        snapshot.current = localStorage.getItem(key);
+        const saved = snapshot.current === null ? null : restore(snapshot.current);
+        setWarning(
+          snapshot.current !== null && !saved
+            ? "Couldn’t read this round. Starting a game replaces it."
+            : "",
+        );
         setRound(saved);
+      } catch {
+        setWarning("Storage is unavailable. Keep this tab open to finish the game.");
       }
-    } catch {
-      setWarning("Storage is unavailable. Keep this tab open to finish the game.");
     }
+    function changed(event: StorageEvent) {
+      if (event.storageArea === localStorage && (event.key === key || event.key === null)) reload();
+    }
+    window.addEventListener("storage", changed);
+    reload();
     void selectedPlayers()
       .then((roster) => {
         if (active) setPlayers(seats(roster));
@@ -47,6 +56,7 @@ export default function Game({ help }: { help: ReactNode }) {
       });
     return () => {
       active = false;
+      window.removeEventListener("storage", changed);
     };
   }, []);
 

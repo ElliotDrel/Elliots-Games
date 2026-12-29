@@ -58,6 +58,12 @@ test("a game nobody has timed fits any amount of time", () => {
   assert(matches(untimed, { ...noFilters, time: 5 }));
 });
 
+test("an hour includes a 60-minute game and excludes a longer one", () => {
+  const filters = readFilters("?time=60");
+  assert(matches({ ...listings[0], minutes: 60 }, filters));
+  assert(!matches({ ...listings[0], minutes: 61 }, filters));
+});
+
 test("every choice survives a shared link", () => {
   for (const key of filterKeys)
     for (const [value] of choices[key]) {

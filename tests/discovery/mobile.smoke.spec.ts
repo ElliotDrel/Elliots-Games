@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { guides } from "../../lib/discovery/guides";
 
+test("the Manic Minute sample exposes time remaining to the bell control", async ({ page }) => {
+  await page.goto("/games/manic-minute");
+  await page.getByRole("button", { name: "Hot tubs" }).click();
+  await expect(page.getByRole("timer")).toHaveText(/\d+ seconds? left/);
+  await expect(page.getByRole("button", { name: "Tap to ring the bell" })).toHaveAccessibleDescription(
+    /\d+ seconds? left/,
+  );
+});
+
 test("filter a three-person game and open the separate-phone setup", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/games");

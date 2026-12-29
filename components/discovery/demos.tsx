@@ -165,10 +165,18 @@ function ManicMinute() {
       <p className={styles.bubble} aria-live="polite">
         {line.text}
       </p>
-      <button type="button" className={styles.clock} onClick={() => setRung(true)}>
+      <span className={styles.hidden} role="timer" id="sample-clock">
+        {left} {left === 1 ? "second" : "seconds"} left
+      </span>
+      <button
+        type="button"
+        className={styles.clock}
+        aria-describedby="sample-clock"
+        onClick={() => setRung(true)}
+      >
         <b aria-hidden="true">{clock}</b>
         <span>Tap to ring the bell</span>
-        <progress aria-hidden="true" max={60} value={left} />
+        <progress aria-hidden="true" max={sampleSeconds} value={left} />
       </button>
     </Stage>
   );
@@ -188,7 +196,7 @@ function Mafia() {
     return (
       <Stage step={`night${deal}`}>
         <div className={styles.night} role="status">
-          <p>Once all seven have looked, the phone says</p>
+          <p>That’s the end of the sample. At night, the phone says</p>
           <b>“Mafia, open your eyes. Find one another.”</b>
           <p>In the morning, the arguing starts.</p>
         </div>
@@ -205,7 +213,9 @@ function Mafia() {
   const role = hand[seat];
   return (
     <Stage step={`${deal}-${seat}`}>
-      <p className={styles.say}>Player {seat + 1} of 7. Make sure nobody else can see.</p>
+      <p className={styles.say}>
+        Sample card {seat + 1} of {hand.length}. Make sure nobody else can see.
+      </p>
       <Hold key={seat} back="Hold to see your card" onSeen={() => setSeen(true)}>
         {/* biome-ignore lint/performance/noImgElement: This is a static SVG, so there's nothing to optimize. */}
         <img src={`/mafia/art/${role}.svg`} alt="" draggable={false} />

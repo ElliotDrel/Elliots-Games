@@ -29,7 +29,7 @@ export const choices: Record<FilterKey, readonly (readonly [value: string, label
     ["5", "5 minutes"],
     ["10", "10 minutes"],
     ["20", "20 minutes"],
-    ["60", "An hour or more"],
+    ["60", "Up to an hour"],
   ],
   phones: [
     ["one", "One phone"],

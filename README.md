@@ -34,7 +34,7 @@ For an empty project apply all files in [migration order](supabase/migrations). 
 
 Paircast works without account providers. For sign-in, allow the app's `/groups` callback on trusted origins, including the invitation query string. Configure the Google web client and a sender for email links as needed. Set `NEXT_PUBLIC_GAME_SIGN_IN_METHODS` to `google`, `email` or `google,email` only after those methods work, then rebuild. Leaving it blank keeps play and history local and hides sign-in. Finish sign-in in the same browser that started it.
 
-Before publishing your own hub, adapt the [privacy notice](app/privacy/page.tsx) to your services and contact address. Set the origin in [preview metadata](lib/preview.ts) and update the public URLs in the sitemap, robots file and preview checks. Use the same URL for the Google app's privacy policy and set its homepage to your site's root.
+Before publishing your own hub, adapt the [privacy notice](app/privacy/page.tsx) to your services and contact address. Run `git grep -n -F games.elliotdrel.com` and replace the host with your own throughout the fork. Check the [origin used by the sitemap](lib/preview.ts), [Paircast canonical URL](app/paircast/page.tsx), [share image footer](app/share/[card]/route.tsx), [robots file](app/robots.ts) and [preview checks](scripts/check-previews.mjs). Use your privacy page's URL for the Google app's privacy policy and set its homepage to your site's root.
 
 Put the Google client secret and email sender credentials in Supabase Auth settings. Public email links require [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Disable link tracking on those emails so the sign-in URL reaches the player unchanged.
 

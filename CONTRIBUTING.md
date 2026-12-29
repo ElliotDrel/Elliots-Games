@@ -14,7 +14,7 @@ npm run verify-game -- table-talk
 npm run dev
 ```
 
-Open [the example on your phone-sized browser](http://localhost:3000/table-talk). A local game works without Supabase. Change the rules and tests together. Use the [local game definition](games/local.ts) for public facts and the [game registry](games/registry.ts) to find the new entry.
+Open [the example on your phone-sized browser](http://localhost:3000/table-talk). A local game works without Supabase. Change the rules and tests together. Edit `games/<slug>/definition.ts` (here, `games/table-talk/definition.ts`) for public facts, including the name and tagline on the share card. The generator adds the entry to the [game registry](games/registry.ts) for you.
 
 ## Connect the pieces
 

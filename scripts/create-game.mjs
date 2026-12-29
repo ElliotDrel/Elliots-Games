@@ -14,6 +14,7 @@ import { gameSlug } from "./verify-game-slug.mjs";
 
 function create(slug) {
   const { gameNames } = load("../lib/hub/model.ts", import.meta.url);
+  const { cards } = load("../lib/preview.ts", import.meta.url);
   const registry = "games/registry.ts";
   const source = readFileSync(registry, "utf8");
   const roots = [join("games", slug), join("app", slug), join("tests", slug)];
@@ -21,6 +22,7 @@ function create(slug) {
     if (lstatSync(path, { throwIfNoEntry: false })) throw new Error(`${path} already exists.`);
   }
   if (Object.hasOwn(gameNames, slug)) throw new Error(`${slug} is already registered.`);
+  if (Object.hasOwn(cards, slug)) throw new Error(`${slug} already has a share card. Pick another slug.`);
 
   const title = slug
     .split("-")

@@ -2,6 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { remaining, restore, result, seats, start, take } from "@/games/__slug__/rules";
 import { validMatch } from "@/lib/hub/model";
+import { cards } from "@/lib/preview";
+import definition from "@/games/__slug__/definition";
+
+test("the share image uses this game's own public details", () => {
+  assert.deepEqual(cards[definition.game].slice(0, 2), [definition.name, definition.tagline]);
+});
+
+test("a damaged roster cannot become a match", () => {
+  for (const id of ["", " ", "a"]) {
+    const round = start(seats([{ id: "a", name: "Alex" }, { id, name: "Bea" }]));
+    assert.equal(restore(JSON.stringify(round)), null);
+  }
+});
 
 test("guests start immediately and reload on the same turn", () => {
   const round = start(seats([]));

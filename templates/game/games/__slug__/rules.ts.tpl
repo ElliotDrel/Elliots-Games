@@ -59,20 +59,24 @@ export function restore(raw: string): Round | null {
       !isUuid(round.id) ||
       !Number.isSafeInteger(round.startedAt) ||
       round.startedAt < 0 ||
+      round.startedAt >= 8.64e15 ||
       !Array.isArray(round.players) ||
       round.players.length !== 2 ||
       !round.players.every(
         (p) =>
           typeof p.name === "string" &&
           p.name.trim() &&
-          (p.playerId === undefined || typeof p.playerId === "string"),
+          Array.from(p.name.trim()).length <= 100 &&
+          (p.playerId === undefined || (typeof p.playerId === "string" && p.playerId.trim())),
       ) ||
+      (round.players[0].playerId !== undefined && round.players[0].playerId === round.players[1].playerId) ||
       !Array.isArray(round.moves) ||
       round.moves.length > tokens ||
       !round.moves.every(
         (m, index) =>
           (m.count === 1 || m.count === 2) &&
           Number.isSafeInteger(m.at) &&
+          m.at < 8.64e15 &&
           m.at >= (round.moves[index - 1]?.at ?? round.startedAt),
       ) ||
       remaining(round) < 0
