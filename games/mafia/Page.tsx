@@ -116,7 +116,7 @@ export default function Page() {
 			const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[href]");
 			if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 			event.preventDefault();
-			void Promise.race([settle(), new Promise((resolve) => setTimeout(resolve, 1500))]).then(() =>
+			void Promise.race([settle(true), new Promise((resolve) => setTimeout(resolve, 1500))]).then(() =>
 				location.assign(link.href),
 			);
 		};

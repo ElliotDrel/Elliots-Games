@@ -128,6 +128,7 @@ function identity(session: Session | null, offlineUser?: string) {
     .then(async () => {
       if (id !== state.userId) return;
       await load(id);
+      retryVictories();
       channel?.postMessage("identity");
     });
   changing.catch(report);
@@ -139,6 +140,10 @@ export function report(error: unknown) {
         ? error.message
         : "Unable to save. Check browser storage and your connection.",
   });
+}
+function retryVictories() {
+  const owner = state.userId;
+  if (state.ready) resumeVictory(owner, (match, group) => saveMatch(match, group, owner));
 }
 export function startHub() {
   startup ??= (async () => {
@@ -198,11 +203,10 @@ export function startHub() {
       });
     } else identity(null);
     await changing;
-    const owner = state.userId;
-    resumeVictory(owner, (match, group) => saveMatch(match, group, owner));
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
+        retryVictories();
         refresh();
         if (gameAccount !== undefined && checkGameAccount()) retryResults(recordMatch);
       }
@@ -359,6 +363,7 @@ export async function recordMatch(match: Match) {
   return saveMatch(match, new URLSearchParams(location.search).get("group"));
 }
 
+const recoveryIssue = "Mafia kept a result on this device. Return to this page to retry saving it.";
 async function saveMatch(match: Match, target: string | null, owner?: string | null) {
   try {
     if (!validMatch(match)) throw new Error("Invalid game result.");
@@ -386,6 +391,8 @@ async function saveMatch(match: Match, target: string | null, owner?: string | n
       saved = true;
     });
     release?.();
+    if (owner !== undefined && owner === state.userId && state.issue === recoveryIssue)
+      update({ issue: null });
     if (saved && owner === undefined)
       update({
         lastSaved: match.id,
@@ -395,7 +402,8 @@ async function saveMatch(match: Match, target: string | null, owner?: string | n
           : null,
       });
   } catch (error) {
-    report(error);
+    if (owner === undefined) report(error);
+    else if (owner === state.userId) update({ issue: recoveryIssue });
     throw error;
   }
 }

@@ -285,6 +285,39 @@ test("history recovers the original group's winner when navigation interrupts th
 	expect((await recorded(page)).map((match) => match.id)).toEqual([winner.id]);
 });
 
+test("the game bar hands off a winner and the hub retries after a failed save", async ({ page }) => {
+	const home = await setUp(page);
+	await button(page, "Deal Cards").click();
+	await playTo(page, "Mafia");
+	const [winner] = await queued(page);
+	function block() {
+		const put = IDBObjectStore.prototype.put;
+		IDBObjectStore.prototype.put = function (value, key) {
+			if (this.name === "shelves" && !sessionStorage.getItem("allow-save")) {
+				document.documentElement.dataset.blocked = "yes";
+				throw new DOMException("Interrupted", "AbortError");
+			}
+			return put.call(this, value, key);
+		};
+	}
+	await page.evaluate(block);
+	await page.addInitScript(block);
+	await page.getByRole("navigation").getByRole("link", { name: "Account" }).click();
+	await page.waitForURL("**/settings");
+	await expect(page.locator("html")).toHaveAttribute("data-blocked", "yes");
+	await expect(page.getByText(/Mafia kept a result/)).toBeVisible();
+	expect(await queued(page)).toHaveLength(1);
+	await page.evaluate(() => {
+		sessionStorage.setItem("allow-save", "yes");
+		document.dispatchEvent(new Event("visibilitychange"));
+	});
+	await expect.poll(() => queued(page)).toEqual([]);
+	await expect(page.getByText(/Mafia kept a result/)).toHaveCount(0);
+	expect((await recorded(page)).map((match) => match.id)).toEqual([winner.id]);
+	await page.goto(`/history${new URL(home).search}`);
+	await expect(page.locator(`a[href="/history?match=${winner.id}"]`)).toBeVisible();
+});
+
 test("a winner that cannot be queued stays with its deal and is still saved once", async ({ page }) => {
 	const home = await setUp(page);
 	await button(page, "Deal Cards").click();
