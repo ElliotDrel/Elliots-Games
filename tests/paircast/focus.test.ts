@@ -153,8 +153,12 @@ test("uncertain absences are dropped", async (t) => {
 test("only tabs with the same room and seat can silence a report", async (t) => {
   const p = await phone(t);
   for (const seat of ["blue", "red"]) watchFocus("room", seat, () => {})();
-  assert.notEqual(p.channels[0], p.channels[1]);
-  assert.equal(p.channels[0], p.channels[2]);
+  watchFocus("another-room", "red", () => {})();
+  const [original, teammate, sameSeat, otherRoom] = p.channels;
+  assert.equal(p.channels.length, 4);
+  assert.notEqual(original, teammate);
+  assert.equal(original, sameSeat);
+  assert.notEqual(original, otherRoom);
 });
 
 test("a visible tab answers for its seat and a hidden one stays quiet", async (t) => {
