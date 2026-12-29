@@ -6,10 +6,13 @@ import {
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
+import { hasProgress, moveProgress, type Picked } from "./guest";
 import {
   checkedName,
+  empty,
   enqueue,
   type Group,
+  type Library,
   type Match,
   newGroup,
   replayData,
@@ -45,6 +48,8 @@ export interface HubState {
   email: string | null;
   groups: Group[];
   sessions: Shelf["sessions"];
+  /** Guest progress still in this browser while someone is signed in. */
+  guest: Library;
   pending: number;
   syncing: boolean;
   issue: string | null;
@@ -57,6 +62,7 @@ const initial: HubState = {
   email: null,
   groups: [],
   sessions: [],
+  guest: { groups: [], sessions: [] },
   pending: 0,
   syncing: false,
   issue: null,
@@ -87,6 +93,15 @@ function present(user: string | null, shelf: Shelf) {
     pending: shelf.pending.length,
   });
 }
+async function load(user: string | null) {
+  const [shelf, { groups, sessions }] = await Promise.all([
+    transact(user),
+    user ? transact(null) : empty(),
+  ]);
+  if (user !== state.userId) return;
+  update({ guest: { groups, sessions } });
+  present(user, shelf);
+}
 let channel: BroadcastChannel | undefined;
 let startup: Promise<void> | undefined;
 let changing = Promise.resolve();
@@ -112,7 +127,7 @@ function identity(session: Session | null, offlineUser?: string) {
     .catch(() => {})
     .then(async () => {
       if (id !== state.userId) return;
-      present(id, await transact(id, undefined, !!session));
+      await load(id);
       channel?.postMessage("identity");
     });
   changing.catch(report);
@@ -130,10 +145,7 @@ export function startHub() {
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel("games:accounts");
       channel.onmessage = () => {
-        const id = state.userId;
-        void transact(id)
-          .then((s) => present(id, s))
-          .catch(report);
+        void load(state.userId).catch(report);
       };
     }
     if (configured) {
@@ -164,10 +176,13 @@ export function startHub() {
       if (!navigator.onLine) identity(null, cachedAccountId());
       else await restore();
       // Supabase removes code only after exchanging it successfully. Finish
-      // the local guest import before navigating, even on a slow connection.
+      // loading the local shelves before navigating, even on a slow connection.
       if (returning && auth && !new URL(location.href).searchParams.has("code")) {
         await changing;
-        const path = consumeReturn(auth.user.id);
+        let path = consumeReturn(auth.user.id);
+        // Signing in never claims guest progress. Offer the remaining saves at sign-in.
+        if (hasProgress(state.guest) && new URL(path, location.origin).pathname !== "/settings")
+          path = `/settings?next=${encodeURIComponent(path)}`;
         if (path !== "/groups") {
           location.replace(path);
           return;
@@ -300,6 +315,22 @@ export async function assignGame(id: string, groupId: string) {
     enqueue(s, { kind: "assign", id, groupId });
   });
 }
+// `user` is the account that was on screen when the player chose.
+export async function addGuestProgress(user: string, picked: Picked) {
+  await startHub();
+  await changing;
+  await transact(
+    user,
+    (account, guest) => {
+      if (state.userId !== user || cachedAccountId() !== user) throw new Error("Account changed.");
+      moveProgress(guest, account, user, picked);
+    },
+    true,
+  );
+  await load(user);
+  channel?.postMessage("guest");
+  refresh();
+}
 export function activeGroup() {
   const id = new URLSearchParams(location.search).get("group");
   return id ? state.groups.find((g) => g.id === id) : undefined;
@@ -333,7 +364,7 @@ export async function recordMatch(match: Match) {
     let missingGroup = false;
     const target = new URLSearchParams(location.search).get("group");
     await local((s) => {
-      if (s.sessions.some((r) => r.id === match.id)) return;
+      if (s.sessions.some((r) => r.id === match.id) || s.moved?.includes(match.id)) return;
       const group = s.groups.find((g) => g.id === target);
       const groupId = group?.id ?? null;
       missingGroup = !!target && !groupId;

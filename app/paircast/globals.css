@@ -620,7 +620,7 @@
 .paircast .room {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--hub-bar, 0px));
 }
 
 .paircast .bar {
@@ -959,6 +959,17 @@
   min-height: 56px;
   padding: 0.3rem 0;
   border-top: 1px solid var(--line);
+}
+
+.paircast .pact {
+  margin-top: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.75rem;
+}
+
+/* The label keeps the switch beside it, however narrow the phone. */
+.paircast .pact .setting {
+  flex-wrap: nowrap;
 }
 
 .paircast .setting small,

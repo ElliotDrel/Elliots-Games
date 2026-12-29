@@ -149,6 +149,9 @@
   border-radius: calc(40 * var(--u)) calc(40 * var(--u)) 5px 5px;
   background: #1b2350;
 }
+.machine [data-capsule] {
+  --capsule: #f8a033;
+}
 .machine [data-capsule="manic-minute"] {
   --capsule: #ffc22e;
 }
@@ -157,6 +160,9 @@
 }
 .machine [data-capsule="night-shift"] {
   --capsule: #6d8fe8;
+}
+.machine [data-capsule="impostor"] {
+  --capsule: #f29bb7;
 }
 .machine [data-capsule="paircast"] {
   --capsule: #3fb89a;

@@ -1,8 +1,12 @@
+import { localFields } from "../../games/local";
+
 export const gameNames = {
   "manic-minute": "Manic Minute",
   mafia: "Mafia",
   "night-shift": "Night Shift",
+  impostor: "Impostor",
   paircast: "Paircast",
+  ...localFields("name"),
 } as const;
 export type Game = keyof typeof gameNames;
 
@@ -52,6 +56,10 @@ export type Change =
 export interface Shelf extends Library {
   pending: Change[];
   generation: number;
+  /** Names this browser's guest profile. It never leaves the device or identifies a player. */
+  guestId?: string;
+  /** Guest games that already moved to an account, so a late retry can't bring one back. */
+  moved?: string[];
 }
 export function empty(): Shelf {
   return { groups: [], sessions: [], pending: [], generation: 0 };

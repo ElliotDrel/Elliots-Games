@@ -8,6 +8,8 @@ import type {
   ReactNode,
 } from "react";
 import QRCode from "react-qr-code";
+import { useGameBar } from "@/components/hub/useGameBar";
+import { PactSwitch } from "./Pact";
 import { defaults, teams } from "@/games/paircast/lib/types";
 import type {
   Controls,
@@ -457,6 +459,7 @@ export function Home({
   const [missingName, setMissingName] = useState(false);
   const [screen, setScreen] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
+  useGameBar({ help: () => setRules(true) });
 
   const invite = cleanCode(code);
   const invited = invite.length === 5;
@@ -928,6 +931,7 @@ function Lobby({ view, send, busy }: Pick<Controls, "view" | "send" | "busy">) {
               </div>
             )}
           </div>
+          {canSit && <PactSwitch view={view} send={send} busy={busy} />}
           {isHost && !table && (
             <details className="fold">
               <summary>Not enough phones?</summary>
@@ -2103,6 +2107,16 @@ export function Room({ view, send, busy, connected, exit }: Controls) {
   const inLobby = view.phase === "lobby";
   const canLeave = inLobby || view.phase === "over";
   const close = () => setPanel(null);
+  const me = view.seats.find((seat) => seat.id === view.me);
+  useGameBar({
+    help: () => setPanel("rules"),
+    settings: () => {
+      if (!inLobby) return setPanel("menu");
+      document
+        .getElementById("settings-title")
+        ?.scrollIntoView({ block: "start" });
+    },
+  });
 
   async function leave() {
     close();
@@ -2111,6 +2125,7 @@ export function Room({ view, send, busy, connected, exit }: Controls) {
 
   return (
     <div
+      data-live-round={canLeave ? undefined : ""}
       className={`room ${inLobby || view.phase === "intro" ? `room-lobby ${inLobby ? "" : "room-intro"}` : "room-game"}`}
     >
       <header className="bar">
@@ -2212,6 +2227,9 @@ export function Room({ view, send, busy, connected, exit }: Controls) {
               </li>
             ))}
           </ul>
+          {me?.role !== "display" && me?.role !== "table" && (
+            <PactSwitch view={view} send={send} busy={busy} />
+          )}
           {isHost &&
             ["intro", "clues", "picks", "reveal"].includes(view.phase) && (
               <ReplaceSeat view={view} send={send} busy={busy} done={close} />

@@ -1,0 +1,448 @@
+@font-face {
+  font-family: "Impostor Title";
+  font-display: swap;
+  src: url("../../components/hub/fonts/bowlby-one.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Impostor Text";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("../../components/hub/fonts/albert-sans.woff2") format("woff2");
+}
+
+/* The felt table and yellow people from the box lid. */
+.impostor {
+  --felt: #17745a;
+  --deep: #0f5a45;
+  --card: #fff;
+  --ink: #1b2350;
+  --face: #ffc22e;
+  --red: #c9301c;
+  --display: "Impostor Title", system-ui, sans-serif;
+  color-scheme: light;
+  /* --hub-bar is the site header. It is 0px during a live round. */
+  min-height: calc(100dvh - var(--hub-bar, 0px));
+  background: var(--felt);
+  color: #fff;
+  font:
+    500 1.0625rem / 1.45 "Impostor Text",
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+
+  & *,
+  & *::before {
+    box-sizing: border-box;
+  }
+  & :is(h1, h2, h3, p, ul, ol, fieldset) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  & :is(ul, ol) {
+    list-style: none;
+  }
+  & h1 {
+    font: 400 2.1rem / 1.1 var(--display);
+    text-wrap: balance;
+  }
+  & :is(h2, h3) {
+    font-size: 1.2rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  & small {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  & button,
+  & input,
+  & select {
+    font: inherit;
+    color: inherit;
+  }
+  & :focus-visible {
+    outline: 3px solid var(--face);
+    outline-offset: 3px;
+  }
+  & [tabindex="-1"] {
+    outline: none;
+  }
+
+  & .im-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  & .im-page {
+    width: 100%;
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 20px max(16px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+  & .im-loading {
+    min-height: calc(100dvh - var(--hub-bar, 0px));
+  }
+  & .im-round {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    min-height: calc(100dvh - var(--hub-bar, 0px));
+    padding-top: max(28px, env(safe-area-inset-top));
+  }
+
+  /* Buttons */
+  & button {
+    min-height: 48px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--deep);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    overflow-wrap: anywhere;
+  }
+  & button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  & .im-main {
+    width: 100%;
+    min-height: 60px;
+    background: var(--face);
+    color: var(--ink);
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  & .im-main:disabled {
+    background: #bfd3cb;
+    opacity: 1;
+  }
+  & .im-quiet {
+    background: transparent;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  & .im-pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  & .im-pair > button {
+    flex: 1 1 8rem;
+  }
+  & .im-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    color: #fff;
+    font-weight: 700;
+    text-underline-offset: 4px;
+  }
+  & .im-offline {
+    text-align: center;
+    font-size: 0.9rem;
+  }
+
+  /* Title */
+  & .im-title {
+    text-align: center;
+    text-wrap: balance;
+  }
+  & .im-title h1 {
+    font-size: clamp(2.6rem, 14vw, 3.8rem);
+  }
+  & .im-lineup {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  & .im-face {
+    display: block;
+    width: 60px;
+    height: 60px;
+  }
+  & .im-round .im-face {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* White sheets */
+  & .im-panel {
+    padding: 18px;
+    border-radius: 18px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  & .im-panel > * + * {
+    margin-top: 12px;
+  }
+  & .im-panel button:not(.im-main, .im-quiet) {
+    background: #e3ebe8;
+    color: var(--ink);
+  }
+  & .im-panel :focus-visible {
+    outline-color: var(--felt);
+  }
+  & .im-panel summary {
+    min-height: 32px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 32px;
+    cursor: pointer;
+  }
+  & label {
+    font-weight: 700;
+  }
+  & :is(input:not([type="radio"], [type="checkbox"]), select) {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 4px;
+    padding: 10px 12px;
+    border: 2px solid #6f7a99;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  & :is(input[type="radio"], input[type="checkbox"]) {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--ink);
+  }
+  & .im-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  & .im-add {
+    display: flex;
+    gap: 8px;
+  }
+  & .im-add input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  & .im-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & .im-chips li {
+    display: flex;
+    max-width: 100%;
+    gap: 2px;
+  }
+  & .im-chips small {
+    margin-left: 8px;
+    font-weight: 800;
+  }
+  & .im-panel .im-chips button[aria-pressed="true"] {
+    background: var(--face);
+  }
+
+  & .im-choice {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .im-choice legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-weight: 800;
+  }
+  & .im-choice label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--deep);
+    cursor: pointer;
+  }
+  & .im-choice label:has(:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  & .im-choice small {
+    display: block;
+  }
+  & .im-panel .im-choice label {
+    background: #e3ebe8;
+  }
+  & .im-choice label:has(:checked),
+  & .im-panel .im-choice label:has(:checked) {
+    background: var(--face);
+    color: var(--ink);
+  }
+  & .im-prompts li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+  }
+  & .im-prompts small {
+    display: block;
+  }
+
+  /* The secret card is the same for everyone. Only the words differ. */
+  & .im-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    border-radius: 18px;
+    background: var(--card);
+    color: var(--ink);
+    text-align: center;
+  }
+  & form .im-card {
+    min-height: 15rem;
+  }
+  & .im-card strong {
+    font: 400 2rem / 1.15 var(--display);
+    overflow-wrap: anywhere;
+  }
+  & .im-card .im-long {
+    font:
+      800 1.45rem / 1.25 "Impostor Text",
+      system-ui,
+      sans-serif;
+  }
+  & .im-hold {
+    min-height: 84px;
+    background: var(--ink);
+    font-size: 1.2rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  & .im-leave {
+    font-size: 0.95rem;
+  }
+
+  /* Around the table */
+  & .im-question {
+    font-size: 1.7rem;
+  }
+  & .im-timer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--ink);
+  }
+  & .im-timer strong {
+    font-size: 1.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+  & .im-answers {
+    display: grid;
+    gap: 8px;
+  }
+  & .im-answers li {
+    display: grid;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  & .im-answers b {
+    font-size: 1.2rem;
+  }
+  & .im-suspects {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: 10px;
+  }
+  & .im-suspects button {
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  & .im-suspects small {
+    display: block;
+  }
+  & .im-suspects button[aria-pressed="true"] {
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 0 0 4px var(--ink);
+  }
+  & .im-scores li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid #d5deda;
+  }
+  & .im-scores li:first-child {
+    border: 0;
+  }
+  & .im-scores span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .im-scores small {
+    font-weight: 800;
+    color: var(--deep);
+  }
+  & .im-scores b {
+    min-width: 1.5rem;
+    font-size: 1.2rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Rules, notices */
+  & .im-rules {
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+  }
+  & .im-rules h3 {
+    margin-top: 18px;
+    font-size: 1.05rem;
+  }
+  & .im-dialog {
+    width: min(32rem, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 0 16px 16px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  & .im-dialog::backdrop {
+    background: rgb(15 25 40 / 0.7);
+  }
+  & .im-dialog .im-rules {
+    padding: 20px 0;
+  }
+  & .im-notice {
+    padding: 12px 16px;
+    background: #a8141f;
+    font-weight: 700;
+  }
+}

@@ -240,6 +240,9 @@
 		--c: #ffc22e;
 		--on-c: #1b2350;
 	}
+	&[data-game="impostor"] {
+		--c: #17745a;
+	}
 	&[data-game="paircast"] {
 		--c: #1f63d6;
 	}

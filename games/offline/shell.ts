@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { type LocalGame, localGames } from "../local";
 
 // Statically generated once per build. Each game upgrades its cache independently.
 export function gameWorker({
@@ -7,13 +8,15 @@ export function gameWorker({
 	assets,
 	fonts = [],
 }: {
-	game: "mafia" | "manic-minute" | "night-shift";
+	game: "mafia" | "manic-minute" | "night-shift" | "impostor" | LocalGame;
 	pages?: readonly string[];
 	assets: string[];
 	fonts?: string[];
 }) {
 	const scope = `/${game}`;
-	const prefix = `games-${game}-`;
+	// A new slug can extend another slug ("cats" and "cats-cradle"). Use a
+	// delimiter outside the slug alphabet so activation never evicts a sibling.
+	const prefix = localGames.some((entry) => entry.game === game) ? `games:${game}:` : `games-${game}-`;
 	const manifest = {
 		prefix,
 		version: prefix + crypto.randomUUID(),

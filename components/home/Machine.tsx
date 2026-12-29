@@ -88,7 +88,9 @@ export default function Machine({ pool }: { pool: Game[] }) {
         <div className={styles.cabinet}>
           <div className={styles.dome} data-turning={turning || undefined} aria-hidden="true">
             {pile.map(([x, y], i) => {
-              const { game } = catalog[(i * 3) % catalog.length];
+              // A stride of three would skip two thirds of the games on a shelf of six.
+              const stride = catalog.length % 3 === 0 ? 1 : 3;
+              const { game } = catalog[(i * stride) % catalog.length];
               return (
                 <div
                   key={`${x}-${y}`}

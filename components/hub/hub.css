@@ -121,6 +121,25 @@
 .hub-top .hub-home {
   padding: 0;
 }
+.hub-github {
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 420px) {
+  .hub-top {
+    column-gap: 12px;
+    font-size: 1rem;
+  }
+  .hub-top nav {
+    gap: 0;
+    margin-inline: -6px -10px;
+  }
+  .hub-top nav a:not(.hub-source) {
+    padding: 0 6px;
+  }
+}
 
 /* Page */
 .hub-main {
@@ -209,7 +228,7 @@
   gap: 6px;
   font-weight: var(--strong);
 }
-.hub input:not([type="range"]),
+.hub input:not([type="range"], [type="checkbox"]),
 .hub select {
   width: 100%;
   min-width: 0;
@@ -330,6 +349,37 @@
 }
 .hub-members[open] {
   padding-bottom: var(--pad);
+}
+
+/* Guest progress */
+.hub .hub-pick {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--line);
+  cursor: pointer;
+}
+.hub-pick input {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hub-pick span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.hub-pick small {
+  font-weight: 500;
+}
+.hub-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* Lists */

@@ -1,3 +1,4 @@
+import { localGames } from "@/games/local";
 import type { Game } from "@/lib/hub/model";
 
 // Everything the homepage says about a game. Facts match components/game-help/content.ts.
@@ -11,6 +12,7 @@ export interface Entry {
   max: number;
   /** Fewest phones the table needs. */
   phones: number;
+  separatePlay?: string;
   /** Extra words people might search for, including similar games they already know. */
   words: string;
 }
@@ -53,6 +55,19 @@ export const catalog: Entry[] = [
       "resistance avalon heist gallery steal lie lying liar bluff bluffing secret roles deduction sabotage crew team trust vote voting strategy offline",
   },
   {
+    game: "impostor",
+    separatePlay: "/impostor/room",
+    name: "Impostor",
+    tagline: "Everyone knows the secret except one of you.",
+    people: "3 to 12 people",
+    needs: "One phone offline or a phone each online.",
+    min: 3,
+    max: 12,
+    phones: 1,
+    words:
+      "imposter multiplayer online qr undercover spyfall chameleon fake artist odd one out spy secret word question answer clue lie lying liar bluff bluffing vote voting quick easy small group offline",
+  },
+  {
     game: "paircast",
     name: "Paircast",
     tagline: "Two teams, one clue each, everyone picks at once.",
@@ -64,6 +79,7 @@ export const catalog: Entry[] = [
     words:
       "codenames word words clue clues teams guess guessing spy operator smart quiet brainy multiplayer online tv laptop screen vocabulary",
   },
+  ...localGames,
 ];
 
 const filler = new Set(
@@ -89,7 +105,7 @@ export function searchGames(input: string): Entry[] {
       return " ";
     });
   };
-  take(/\b(?:\d+ )?(?:phones? each|own phones?)\b/g, (e) => e.phones > 1);
+  take(/\b(?:\d+ )?(?:phones? each|own phones?)\b/g, (e) => e.phones > 1 || !!e.separatePlay);
   take(/\b(\d+)(?:\+ |[+\s-])?phones?\b/g, (e, count) => count >= e.phones);
   take(/\b(\d+)\b/g, (e, count) => count >= e.min && count <= e.max);
 

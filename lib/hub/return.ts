@@ -18,7 +18,10 @@ function destination(path: string | null, origin: string) {
   const slug = url.pathname.split("/")[1];
   if (
     url.origin !== origin ||
-    (!["/", "/settings", "/history", "/groups", "/privacy"].includes(url.pathname) &&
+    (!["/", "/settings", "/history", "/groups", "/privacy", "/create", "/games"].includes(
+      url.pathname,
+    ) &&
+      slug !== "games" &&
       !Object.hasOwn(gameNames, slug)) ||
     [
       "code",
@@ -35,6 +38,12 @@ function destination(path: string | null, origin: string) {
   )
     return "/settings";
   return url.pathname + url.search + url.hash;
+}
+
+/** Where to go after choosing guest progress. Links may navigate here, but never move a save. */
+export function continuePath(next: string | null) {
+  const path = destination(next, location.origin);
+  return new URL(path, location.origin).pathname === "/settings" ? undefined : path;
 }
 
 function pendingReturn() {

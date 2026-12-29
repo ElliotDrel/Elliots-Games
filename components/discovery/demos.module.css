@@ -1,0 +1,357 @@
+/* Specificity note: .hub styles every button's font and focus ring, so these start from .demo. */
+.demo {
+  min-width: 0;
+  padding: 18px;
+  border: 4px solid #fff;
+  border-radius: 6px;
+  background: var(--art);
+  color: #1b2350;
+  --focus: #1b2350;
+}
+.demo[data-demo="impostor"] {
+  background: #8fd3bd;
+}
+.demo[data-demo="mafia"],
+.demo[data-demo="night-shift"] {
+  --focus: #ffc22e;
+}
+.stage {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  /* Tall enough for most steps, so the page doesn't jump as you play. */
+  min-height: 400px;
+}
+.demo button {
+  min-width: 0;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 3px solid #1b2350;
+  border-radius: 6px;
+  background: #fff;
+  color: #1b2350;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.demo button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.demo .go {
+  justify-self: center;
+  background: #1b2350;
+  color: #fff;
+}
+.demo[data-demo="mafia"] .go {
+  background: #f6d9c4;
+  color: #1b2350;
+}
+.demo[data-demo="night-shift"] .go {
+  background: #ffc22e;
+  color: #1b2350;
+}
+.say {
+  justify-self: center;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+.demo:is([data-demo="mafia"], [data-demo="night-shift"]) .say {
+  color: #fff;
+}
+.say b {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 4px;
+  background: #d63822;
+  color: #fff;
+}
+.out,
+.night {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 18px;
+  border: 3px solid #1b2350;
+  border-radius: 6px;
+  background: #fff;
+  text-align: center;
+}
+.out b {
+  font: 400 1.45rem / 1.1 var(--let);
+}
+.demo[data-demo="night-shift"] .out b {
+  font-family: "Bowlby One", sans-serif;
+}
+.out[data-bad] {
+  background: #ffd9d0;
+}
+
+/* Manic Minute */
+.topics {
+  justify-self: center;
+  display: grid;
+  width: min(100%, 300px);
+  overflow: hidden;
+  border: 3px solid #1b2350;
+  border-radius: 10px;
+  box-shadow: 0 6px #1b2350;
+}
+.demo .topics button {
+  min-height: 92px;
+  border: 0;
+  border-radius: 0;
+  font: 400 1.3rem / 1.1 var(--let);
+}
+.demo .topics button + button {
+  border-top: 3px solid #1b2350;
+}
+.demo .topics button:focus-visible {
+  outline-offset: -6px;
+}
+.bubble {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 104px;
+  padding: 14px;
+  border: 3px solid #1b2350;
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -13px;
+  left: 44px;
+  width: 20px;
+  height: 20px;
+  border: solid #1b2350;
+  border-width: 0 3px 3px 0;
+  background: #fff;
+  transform: skew(28deg) rotate(45deg);
+}
+.demo .clock {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin-top: 8px;
+  padding: 12px 16px 16px;
+  background: #d63822;
+  color: #fff;
+  box-shadow: 0 6px #1b2350;
+}
+.clock:active {
+  transform: translateY(4px);
+}
+.clock b {
+  font:
+    400 3.2rem / 1 "Titan One",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.clock progress {
+  width: 100%;
+  height: 14px;
+  overflow: hidden;
+  appearance: none;
+  border: 3px solid #1b2350;
+  border-radius: 8px;
+  background: #fff;
+}
+.clock progress::-webkit-progress-bar {
+  background: #fff;
+}
+.clock progress::-webkit-progress-value {
+  background: #ffc22e;
+}
+.clock progress::-moz-progress-bar {
+  background: #ffc22e;
+}
+
+/* Secrets */
+.demo .card {
+  position: relative;
+  justify-self: center;
+  width: 210px;
+  height: 270px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--box);
+  color: var(--label);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.back {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+.back b,
+.face b {
+  font: 400 1.4rem / 1.1 var(--let);
+}
+.face,
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.face > span:not(.secret) {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 4px;
+  padding: 34px 12px 12px;
+  background: linear-gradient(transparent, #101426 34%);
+}
+.secret {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: #ffc22e;
+  color: #1b2350;
+}
+.night {
+  padding: 28px 18px;
+  background: #141a40;
+  color: #f6d9c4;
+}
+.night b {
+  font: 400 1.6rem / 1.15 var(--let);
+}
+
+/* Night Shift */
+.seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.demo .seats button {
+  width: 84px;
+  height: 84px;
+  padding: 4px;
+  border-radius: 50%;
+}
+.demo .seats [aria-pressed="true"] {
+  background: #ffc22e;
+  box-shadow: 0 0 0 4px #fff;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.demo .pair button {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  justify-items: center;
+  padding: 14px 8px;
+}
+.demo .pair button + button {
+  background: #ffc22e;
+}
+.pair b {
+  font-size: 1.15rem;
+}
+.pair svg {
+  width: 84px;
+  height: 84px;
+}
+
+/* Paircast */
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.demo .board > * {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding: 2px;
+  border: 2.5px solid #1b2350;
+  border-radius: 6px;
+  background: #fff;
+  font-size: clamp(0.78rem, 3.4vw, 0.95rem);
+  font-weight: 700;
+  overflow-wrap: normal;
+}
+.demo .board [aria-pressed="true"] {
+  border-color: #c9301c;
+  background: #ffd1c9;
+}
+.board i {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #c9301c;
+  color: #fff;
+  font: 800 13px / 22px var(--body);
+  text-align: center;
+}
+.demo .board [data-kind="red"] {
+  border-radius: 20px;
+  background: #d63822;
+  color: #fff;
+}
+.demo .board [data-kind="blue"] {
+  border-radius: 0;
+  background: #1f63d6;
+  color: #fff;
+}
+.demo .board [data-kind="hazard"] {
+  background: #1b2350;
+  color: #ffc22e;
+}
+.demo .board [data-kind="neutral"] {
+  background: #cfd6de;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Impostor */
+.suspects {
+  display: grid;
+  gap: 10px;
+}
+.demo .suspects button {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-height: 78px;
+}
+.suspects span {
+  font-size: 1.2rem;
+}
+.suspects b {
+  font-size: 0.95rem;
+}

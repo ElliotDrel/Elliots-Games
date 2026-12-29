@@ -1,0 +1,185 @@
+/* The player's own box, on the same shelf as the homepage stack */
+.shelf {
+  padding: 4px 10px 0;
+  border-bottom: 14px solid #cfe0e6;
+}
+.spine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 5rem;
+  padding: 10px 16px 16px;
+  border-radius: 5px;
+  background: #1f63d6;
+  color: #fff;
+  box-shadow:
+    inset 0 -9px 0 rgb(0 0 0 / 0.2),
+    inset 0 5px 0 rgb(255 255 255 / 0.22);
+}
+.spine b {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 400 1.5rem / 1.1 var(--display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.spine small {
+  display: -webkit-box;
+  flex: 0 1 auto;
+  max-width: 40%;
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: right;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.wizard form {
+  gap: 20px;
+}
+.head {
+  display: grid;
+  gap: 4px;
+}
+.head h2 {
+  scroll-margin: 48px;
+}
+.head h2:focus {
+  outline: none;
+}
+.hint {
+  font-weight: 500;
+}
+.wizard textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 3px solid var(--field-ink);
+  border-radius: var(--btn-r);
+  background: var(--field);
+  color: var(--field-ink);
+  font: 500 1.0625rem / 1.45 var(--body);
+  resize: vertical;
+}
+.wizard textarea::placeholder {
+  color: inherit;
+  opacity: 0.68;
+}
+.wizard textarea[aria-invalid="true"] {
+  border-color: var(--error);
+}
+.wizard .output {
+  background: #eef6f7;
+  font-size: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 10px;
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.suggestions button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid currentColor;
+  border-radius: var(--btn-r);
+  background: none;
+}
+
+.devices {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.devices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: var(--strong);
+}
+.wizard .choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 14px;
+  border: 2px solid currentColor;
+  border-radius: var(--btn-r);
+  font-weight: 500;
+  cursor: pointer;
+}
+.wizard .choice:has(:checked) {
+  background: var(--ink);
+  color: #fff;
+}
+.wizard .choice:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.wizard .choice input[type="radio"] {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  accent-color: #ffc22e;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.wizard form .actions > :first-child {
+  flex: 1;
+}
+.wizard .text {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: var(--strong);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.apps {
+  display: grid;
+  gap: 8px;
+}
+.apps > a {
+  justify-self: stretch;
+}
+@media (min-width: 480px) {
+  .apps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.steps {
+  display: grid;
+  gap: 14px;
+}
+.steps:is(ol) {
+  padding-left: 1.4em;
+  list-style: decimal;
+}
+.steps li::marker {
+  font-weight: 800;
+}
+.suggest {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}

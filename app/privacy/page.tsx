@@ -1,15 +1,15 @@
+import { preview } from "@/lib/preview";
 import type { Metadata } from "next";
 import "@/components/hub/fonts.css";
 import "@/components/hub/hub.css";
 import "@/components/hub/themes.css";
 import styles from "./privacy.module.css";
 
-export const metadata: Metadata = {
-  title: "Privacy | Elliot’s games",
-  description:
-    "What Elliot’s games stores when you play as a guest, join a Paircast room or sign in, who can see it, and how to ask for access or deletion.",
-  alternates: { canonical: "https://games.elliotdrel.com/privacy" },
-};
+export const metadata: Metadata = preview(
+  "/privacy",
+  "Privacy | Elliot’s Games",
+  "Learn what stays on your phone, what gets shared when you play together and how to manage your data.",
+);
 
 export default function Page() {
   return (
@@ -32,8 +32,13 @@ export default function Page() {
             <h2>Playing as a guest</h2>
             <p>
               Your groups, player names, finished games, games in progress and settings are saved in
-              this browser. Manic Minute, Mafia and Night Shift run on your device. While you’re a
-              guest, what you enter in them stays there.
+              this browser. Manic Minute, Mafia, Night Shift and one-phone Impostor run on your
+              device. While you’re a guest, what you enter in them stays there.
+            </p>
+            <p>
+              A random ID marks this browser’s guest profile. It stays in this browser and isn’t
+              linked to anyone’s name. Everyone who plays here without signing in shares the same
+              guest library.
             </p>
           </section>
 
@@ -47,9 +52,36 @@ export default function Page() {
               someone creates another room. If that never happens, they may stay there indefinitely.
             </p>
             <p>
+              If you opt in to screen alerts, during clues or guesses the room can briefly show your
+              name when the game leaves your screen for at least eight seconds. You can turn this
+              off at any time. Paircast can’t tell why you left or which app you opened. The room
+              stores your choice and a timestamp. Alerts disappear after ten seconds. The next room
+              change clears expired alerts. They never enter your game history.
+            </p>
+            <p>
               Players’ phones also save the finished game in their own browsers. If a player is
               signed in, their copy syncs to their account, including the names of everyone who
               played.
+            </p>
+          </section>
+
+          <section>
+            <h2>Impostor rooms</h2>
+            <p>
+              When you play on separate phones, the server stores your names, secret cards, answers,
+              votes and game state so each phone can reconnect. Keep your seat on your own device.
+              Answers are revealed together. Your secret and vote stay private during voting. Rooms
+              expire after 24 hours without activity. The server attempts to clear expired records
+              when someone creates a room.
+            </p>
+          </section>
+
+          <section>
+            <h2>Creating a game</h2>
+            <p>
+              This browser saves your draft on this device. Anyone using this browser can reopen it.
+              Check your idea for personal details before sharing it with an AI service or posting a
+              public GitHub issue.
             </p>
           </section>
 
@@ -71,9 +103,18 @@ export default function Page() {
               address or Google profile to other players.
             </p>
             <p>
-              When you sign in, all guest groups and finished games in this browser move into your
-              account automatically. New groups and finished games sync too. This browser keeps a
-              copy so you can see them offline.
+              Signing in doesn’t add your guest library to your account. You choose which guest
+              groups and finished games to add. Adding a group includes all its games. What you add
+              moves out of the guest library and syncs to your account. The rest stays in this
+              browser, where the next guest can see it.
+            </p>
+            <p>
+              If you sign in from an unfinished game that runs on this device, that game’s save
+              switches to your account so you can keep playing. Paircast rooms don’t switch.
+            </p>
+            <p>
+              New groups and finished games sync automatically while you’re signed in. This browser
+              keeps a copy so you can see them offline.
             </p>
           </section>
 
@@ -113,8 +154,8 @@ export default function Page() {
             <h2>Your choices</h2>
             <p>
               <strong>Sign out.</strong> Open <a href="/settings">Account</a> and choose Sign out.
-              This browser goes back to an empty guest library. Your synced games stay online, and
-              your account’s offline copy stays in this browser’s storage.
+              This browser goes back to its guest library. Your synced games stay online, and your
+              account’s offline copy stays in this browser’s storage.
             </p>
             <p>
               <strong>Clear this browser.</strong> Delete this site’s data in your browser settings.

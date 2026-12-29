@@ -3,20 +3,19 @@
   --hub-bar: calc(48px + env(safe-area-inset-top, 0px));
 }
 /* Step aside for a live round. Games size those screens to the whole phone, and a stray tap here
-   would leave the table. Class names come from each game, so a renamed screen needs an edit here. */
+   would leave the table. A game marks a live screen with data-live-round. Mafia and Night Shift are
+   matched by class instead, so a renamed screen there needs an edit here. */
 :root:is(
-    :has(.paircast .room):not(:has(.paircast .game-over)),
     :has(.mafia-shell :is(.deal, .play)):not(:has(.mafia-shell .play-win)),
     :has(.night-shift .ns-table.stack),
-    :has(.manic-minute :is(.app.play, .app.award, .timer))
+    :has([data-live-round])
   ) {
   --hub-bar: 0px;
 }
 :root:is(
-    :has(.paircast .room):not(:has(.paircast .game-over)),
     :has(.mafia-shell :is(.deal, .play)):not(:has(.mafia-shell .play-win)),
     :has(.night-shift .ns-table.stack),
-    :has(.manic-minute :is(.app.play, .app.award, .timer))
+    :has([data-live-round])
   )
   :is(.game-bar, .game-after) {
   display: none;
@@ -25,6 +24,8 @@
 .game-after {
   --bar: #fff;
   --bar-ink: #111;
+  --edge: linear-gradient(currentColor, currentColor);
+  --title: system-ui, sans-serif;
   --chip-r: 4px;
   --chip-bg: var(--bar-ink);
   --chip-ink: var(--bar);
@@ -38,12 +39,13 @@
   font: 700 0.95rem/1.2 system-ui, sans-serif;
 }
 .game-bar {
+  gap: 0;
   height: var(--hub-bar);
-  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0
-    max(8px, env(safe-area-inset-left));
-}
-.game-bar [role="status"] {
-  margin-left: auto;
+  padding: env(safe-area-inset-top, 0px) max(4px, env(safe-area-inset-right)) 4px
+    max(4px, env(safe-area-inset-left));
+  background:
+    var(--edge) bottom / 100% 4px no-repeat,
+    var(--bar);
 }
 .game-after {
   flex-wrap: wrap;
@@ -75,18 +77,52 @@
   white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
 }
-.game-bar a:focus-visible,
+.game-bar :is(a, button):focus-visible,
 .game-after a:focus-visible {
   outline: 3px solid var(--bar-ink);
   outline-offset: -3px;
 }
 .game-bar svg {
-  width: 22px;
+  display: block;
+  flex: none;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* The same stack of boxes in every game, then the game's name in its own lettering. */
+.game-bar .game-bar-home {
+  min-width: 44px;
+  padding: 0 6px;
+  font-size: 0.8125rem;
+  line-height: 1.1;
+}
+.game-bar .game-bar-home svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 3;
+}
+.game-bar-home b {
+  display: block;
+  font: 700 1.0625rem/1.15 var(--title);
+}
+.game-bar-status {
+  margin: 0 4px 0 auto;
+}
+.game-bar .game-bar-tool {
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 /* The tap area stays 44px tall while the visible button is a little shorter. */
 .game-bar .game-bar-result,
@@ -99,22 +135,52 @@
   color: var(--chip-ink);
 }
 
-/* Room for All games, See results and Sign in on the smallest phones. */
+/* After a game, See results takes the place of the names on a phone. The boxes still lead home. */
+@media (max-width: 459px) {
+  .game-bar:has(.game-bar-result) .game-bar-home span {
+    display: none;
+  }
+}
 @media (max-width: 359px) {
-  .game-bar {
-    gap: 4px;
-    font-size: 0.875rem;
+  .game-bar .game-bar-home {
+    padding: 0 4px;
   }
-  .game-bar a {
+  .game-bar-home b {
+    font-size: 0.9375rem;
+  }
+  .game-bar .game-bar-sign-in {
     padding: 0 6px;
-  }
-  .game-bar .game-bar-result {
-    padding: 0 10px;
+    font-size: 0.875rem;
   }
 }
 
-/* Each bar takes its game's own background. */
-[data-game="manic-minute"]:is(.game-bar, .game-after) { --bar: #ffe600; --bar-ink: #111; }
-[data-game="mafia"]:is(.game-bar, .game-after) { --bar: #101426; --bar-ink: #efc581; }
-[data-game="night-shift"]:is(.game-bar, .game-after) { --bar: #f6eedb; --bar-ink: #0f1a38; }
-[data-game="paircast"]:is(.game-bar, .game-after) { --bar: #e9ebef; --bar-ink: #000; }
+/* Each bar takes its game's own background, lettering and an edge in its colors. Fonts are ones the
+   game already loads. */
+[data-game="manic-minute"]:is(.game-bar, .game-after) {
+  --bar: #ffe600;
+  --bar-ink: #111;
+  --edge: linear-gradient(#000, #000);
+  --title: "Archivo Black", system-ui, sans-serif;
+}
+[data-game="mafia"]:is(.game-bar, .game-after) {
+  --bar: #101426;
+  --bar-ink: #efc581;
+  --edge: linear-gradient(#efc581 1px, transparent 1px 3px, #efc581 3px);
+  --title: "Bodoni Moda", Didot, "Bodoni MT", serif;
+}
+[data-game="night-shift"]:is(.game-bar, .game-after) {
+  --bar: #f6eedb;
+  --bar-ink: #0f1a38;
+  --edge: linear-gradient(#c9a24a, #c9a24a);
+  --title: Didot, "Bodoni 72", "Playfair Display", Georgia, serif;
+}
+[data-game="impostor"]:is(.game-bar, .game-after) {
+  --bar: #17745a;
+  --bar-ink: #fff;
+  --edge: linear-gradient(90deg, #ffc22e 75%, #e8432e 75%);
+}
+[data-game="paircast"]:is(.game-bar, .game-after) {
+  --bar: #e9ebef;
+  --bar-ink: #000;
+  --edge: linear-gradient(90deg, #d4213d 50%, #1f49d6 50%);
+}

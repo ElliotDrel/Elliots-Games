@@ -14,6 +14,8 @@ import {
 } from "@/games/paircast/lib/client";
 import { Home, Room } from "./Interface";
 import { Status } from "./Status";
+import { AwayNotice } from "./Pact";
+import { watchFocus, watching } from "@/games/paircast/lib/focus";
 import { recordReplay } from "@/games/paircast/lib/record";
 
 function previewPick(
@@ -300,6 +302,23 @@ export default function Page({
     };
   }, [id, sync]);
 
+  // Each turn starts over, so an absence can never carry into the next one.
+  const watched = watching(room, connected);
+  const turn = `${room?.phase}:${room?.round}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A new turn must discard any absence still being timed.
+  useEffect(() => {
+    if (!id || !watched) return;
+    const base = current.current;
+    const token = seat.current;
+    if (!base) return;
+    // Sent once, quietly. The server drops it if the turn has moved on, and
+    // a failed send is never retried because it would arrive late.
+    return watchFocus(id, () => {
+      if (seat.current === token)
+        void request(token, base.code, undefined, base, { type: "away" });
+    });
+  }, [id, watched, turn]);
+
   const deadline = room?.deadline;
   useEffect(() => {
     if (!deadline) return;
@@ -331,6 +350,7 @@ export default function Page({
           {help}
         </>
       )}
+      <AwayNotice view={shown} covered={!!error} />
       <Status loading={loading} error={error} dismiss={() => setError("")} />
     </>
   );

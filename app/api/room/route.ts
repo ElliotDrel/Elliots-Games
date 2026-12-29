@@ -152,7 +152,7 @@ export async function POST(req: Request) {
         }
       } else if (
         expired &&
-        !["takeHost", "lobby", "replace"].includes(action?.type ?? "")
+        !["takeHost", "lobby", "replace", "pact"].includes(action?.type ?? "")
       ) {
         // Room management remains available across a deadline. Only a move
         // for the previous phase must be dropped as the clock runs out.
@@ -162,7 +162,9 @@ export async function POST(req: Request) {
       } else if (action && action.type !== "tick") {
         if (typeof version !== "number" || version > row.version)
           return stale();
-        if (version < phaseStart)
+        // An away report from an earlier turn is stale. Changing your own
+        // agreement never is, so opting out can't lose a race with the clock.
+        if (version < phaseStart && action.type !== "pact")
           return advancing && phase === "clues" ? respond(row, me) : stale();
         if (action.type === "takeHost" && now - hostSeen < lease)
           return fail("The host is still connected.");

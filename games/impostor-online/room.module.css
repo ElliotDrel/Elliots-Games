@@ -1,0 +1,54 @@
+/* Only what separate phones add. Everything else comes from the one-phone game. */
+.invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.invite > * + * {
+  margin: 0;
+}
+.qr {
+  display: block;
+  width: 148px;
+  height: 148px;
+}
+.join {
+  flex: 1 1 8rem;
+}
+.code {
+  font: 400 2rem / 1.2 var(--display);
+  letter-spacing: 0.04em;
+}
+.codeInput {
+  text-transform: uppercase;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+li.person :global(.im-face) {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.person b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.note {
+  text-align: center;
+}
+/* The button that failed can be a long way down the page. */
+.notice {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+/* One size for every card. A taller one would point out the impostor from across the table. */
+.private :global(.im-card) {
+  min-height: 15rem;
+}

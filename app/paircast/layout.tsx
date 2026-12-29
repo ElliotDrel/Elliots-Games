@@ -1,3 +1,4 @@
+import { preview } from "@/lib/preview";
 import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/geist";
@@ -7,8 +8,7 @@ const description =
   "A table game for friends sitting together. Phones hold the secrets, the conversation stays around the table.";
 
 export const metadata: Metadata = {
-  title: { default: "Paircast", template: "%s · Paircast" },
-  description,
+  ...preview("/paircast", "Play Paircast | A team word game on your phones", description),
   applicationName: "Paircast",
   appleWebApp: { capable: true, title: "Paircast", statusBarStyle: "default" },
   formatDetection: { telephone: false },
